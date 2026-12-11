@@ -45,6 +45,12 @@ npm run build
 npm run typecheck  # after `npm run build` or `npx next typegen` (route types are generated)
 ```
 
+PDF/Word viewer and editor (`/persuratan/dokumen/[id]/buka/[versiId]`): `public/office/` is a prebuilt bundle from the sibling `office_editor` repo, shown in an iframe. Edits are saved as a new version through the normal upload rules (`src/lib/editor.ts`). After changing the editor there, rebuild it into this repo and commit `public/office/`:
+
+```bash
+cd ../office_editor/web && npm run build:web
+```
+
 Database changes:
 
 ```bash

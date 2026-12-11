@@ -1,0 +1,1 @@
+html.printing,html.printing body{color:#000;--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light only;-webkit-print-color-adjust:exact;-moz-print-color-adjust:exact;print-color-adjust:exact;background:#fff;margin:0;padding:0}.print-page{break-after:page;background:#fff;position:relative;overflow:hidden}.print-page:last-child{break-after:auto}

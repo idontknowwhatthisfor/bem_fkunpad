@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
+import { bisaDibuka } from "@/lib/editor";
 import { AKSI_LABEL, PERAN_LABEL, TAHAP_LABEL, UNGGAH_LABEL, tanggal, waktu, type StatusDokumen } from "@/lib/label";
 import { getMe } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
@@ -190,7 +191,7 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
               <div key={x.id} className="row" style={{ gap: 12, alignItems: "flex-start", flexWrap: "nowrap", paddingTop: 14, borderTop: "1px solid var(--line)" }}>
                 <strong style={{ flex: "0 0 32px", fontSize: 14, color: "var(--green)" }}>v{x.versi}</strong>
                 <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}><strong>{TAHAP_LABEL[x.tahap]}</strong><span className="small muted" style={{ wordBreak: "break-word" }}>{nama.get(x.diunggah_oleh ?? "") ?? "–"} · {tanggal(x.created_at)} · {x.nama_asli}</span></span>
-                <a href={`/api/files/${x.id}`} style={{ fontSize: 14, fontWeight: 700 }}>Buka</a>
+                <a href={bisaDibuka(x.nama_asli) ? `/persuratan/dokumen/${d.id}/buka/${x.id}` : `/api/files/${x.id}`} style={{ fontSize: 14, fontWeight: 700 }}>Buka</a>
               </div>
             ))}
           </section>

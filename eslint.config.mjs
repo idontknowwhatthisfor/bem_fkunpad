@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prebuilt PDF/Word editor bundle from the office_editor repo (minified).
+    "public/office/**",
   ]),
 ]);
 
