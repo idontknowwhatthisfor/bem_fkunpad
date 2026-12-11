@@ -300,3 +300,33 @@ describe("template", () => {
     await expect(act(db, U.pengaju, `select * from tambah_template('Format TOR', 'tpl/c.docx')`)).rejects.toThrow(/Hanya SAK/);
   });
 });
+
+describe("antrean dan riwayat", () => {
+  it("each signer sees only steps waiting on them; history follows visibility", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Antrean" }))!;
+    await unggah(U.pengaju, d.id, "draf");
+    await ajukan(U.pengaju, d.id);
+    const ids = async (who: string) =>
+      (await db.transaction(async (tx) => {
+        await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [who]);
+        await tx.exec(`set local role authenticated`);
+        return (await tx.query<{ dokumen_id: string }>(`select dokumen_id from antrean_saya()`)).rows.map((r) => r.dokumen_id);
+      }));
+    expect(await ids(U.sak)).toContain(d.id);
+    expect(await ids(U.sekjen)).not.toContain(d.id);
+    expect(await ids(U.pengaju)).toEqual([]);
+
+    const r1 = await act<{ n: number }>(db, U.pengaju, `select count(*)::int as n from riwayat_dokumen($1)`, [d.id]);
+    expect(r1!.n).toBeGreaterThanOrEqual(3); // buat, unggah_file, ajukan
+    const r2 = await act<{ n: number }>(db, U.pengajuB, `select count(*)::int as n from riwayat_dokumen($1)`, [d.id]);
+    expect(r2!.n).toBe(0);
+  });
+
+  it("records when a document finished", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Selesai kapan", jumlah: 1 }))!;
+    await ajukan(U.pengaju, d.id);
+    await aksi(U.sak, (await aktif(d.id))!.id, "setujui", null, "SERT/099");
+    const r = await one<{ selesai_at: string | null }>(db, `select selesai_at from dokumen where id = $1`, [d.id]);
+    expect(r!.selesai_at).not.toBeNull();
+  });
+});

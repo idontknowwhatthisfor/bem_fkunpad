@@ -1,0 +1,74 @@
+import { io } from "next/cache";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { getMe, type JenisDokumen, type JenisSurat } from "@/lib/persuratan";
+import { createClient } from "@/lib/supabase/server";
+import { FormPengajuan, type Awal, type FileAda, type Kegiatan, type TorOpsi } from "./form-pengajuan";
+
+export default function AjukanPage({ searchParams }: PageProps<"/persuratan/ajukan">) {
+  return (
+    <main className="container stack" style={{ paddingTop: 40, gap: 28 }}>
+      <div className="stack" style={{ gap: 12 }}>
+        <span className="small muted"><Link href="/">Beranda</Link> / <Link href="/persuratan">Persuratan</Link> / Ajukan dokumen</span>
+        <h1 className="h1" style={{ fontSize: 40, lineHeight: "48px" }}>Ajukan dokumen</h1>
+        <p className="muted">Isian dan lampiran menyesuaikan layanan yang kamu pilih. Draf tersimpan sampai kamu mengirimnya ke SAK.</p>
+      </div>
+      <Suspense fallback={<p className="muted">Memuat formulir…</p>}>
+        <Isi searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+const LAYANAN_DARI_KODE: Record<string, string> = { TOR: "TOR", "SURAT-SBK": "SURAT", "SURAT-NONSBK": "SURAT", SERT: "SERT", LPJ: "LPJ" };
+
+async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajukan">["searchParams"] }) {
+  await io(); // request-time render: the Supabase client and date labels read the clock
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const me = await getMe(supabase);
+  if (!me) redirect("/belum-terdaftar");
+  if (!me.orgs.length) {
+    return <p className="alert warn">Hanya akun organisasi yang bisa mengajukan dokumen. Minta SAK menambahkan peran pengaju untuk organisasimu.</p>;
+  }
+  const orgIds = me.orgs.map((o) => o.id);
+  const id = typeof sp.id === "string" ? sp.id : null;
+
+  const [{ data: jenis }, { data: jenisSurat }, { data: kegiatan }, { data: tor }] = await Promise.all([
+    supabase.from("jenis_dokumen").select("kode, nama, kelompok, lampiran_wajib, rantai, butuh_file, tenggat").eq("aktif", true),
+    supabase.from("jenis_surat").select("kode, jenis_dokumen_kode, nama, sarpras, tenggat").eq("aktif", true).order("nama"),
+    supabase.from("kegiatan").select("id, organisasi_id, nama, mulai, selesai, tempat, didanai_siat, eksternal").in("organisasi_id", orgIds).order("mulai", { ascending: false }),
+    supabase.from("dokumen").select("id, judul, nomor, kegiatan_id, organisasi_id").in("organisasi_id", orgIds).eq("jenis_kode", "TOR").not("status", "in", "(draf,dibatalkan,ditolak)").order("created_at", { ascending: false }),
+  ]);
+
+  let awal: Awal | null = null;
+  let files: FileAda[] = [];
+  if (id) {
+    const { data: d } = await supabase
+      .from("dokumen")
+      .select("id, jenis_kode, jenis_surat_kode, kegiatan_id, induk_id, organisasi_id, judul, tujuan, tanggal_pakai, gedung, jumlah, catatan_pengaju, status")
+      .eq("id", id)
+      .maybeSingle();
+    if (!d || !orgIds.includes(d.organisasi_id)) redirect("/persuratan");
+    if (!["draf", "dikembalikan"].includes(d.status)) redirect(`/persuratan/dokumen/${id}`);
+    awal = d as Awal;
+    const { data: v } = await supabase.from("versi_file").select("id, versi, tahap, lampiran_jenis, nama_asli, created_at").eq("dokumen_id", id).order("versi");
+    files = (v ?? []) as FileAda[];
+  }
+
+  const layanan = awal ? LAYANAN_DARI_KODE[awal.jenis_kode] : typeof sp.jenis === "string" && ["TOR", "SURAT", "SERT", "LPJ"].includes(sp.jenis) ? sp.jenis : "SURAT";
+
+  return (
+    <FormPengajuan
+      orgs={me.orgs.map((o) => ({ id: o.id, singkatan: o.singkatan, nama: o.nama }))}
+      jenis={(jenis ?? []) as JenisDokumen[]}
+      jenisSurat={(jenisSurat ?? []) as JenisSurat[]}
+      kegiatan={(kegiatan ?? []) as Kegiatan[]}
+      tor={(tor ?? []) as TorOpsi[]}
+      layananAwal={layanan}
+      awal={awal}
+      files={files}
+    />
+  );
+}

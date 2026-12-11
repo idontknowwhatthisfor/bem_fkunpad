@@ -1,0 +1,138 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { unggahDokumen } from "@/lib/upload-client";
+import { aksiLangkah, batalkanDokumen, tandaiEksternal } from "../../actions";
+
+const ACCEPT = ".docx,.pdf,.png,.jpg,.jpeg";
+
+function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; tahap: string; label: string; onDone: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function unggah() {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const r = await unggahDokumen(dokumenId, tahap, file);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setFile(null);
+    onDone();
+  }
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <label className="field">
+        {label}
+        <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      {file && <button type="button" className="btn ghost" disabled={busy} onClick={unggah} style={{ alignSelf: "flex-start" }}>{busy ? "Mengunggah…" : `Unggah ${file.name}`}</button>}
+      {error && <p className="alert error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+export function AksiLangkah(props: {
+  dokumenId: string;
+  langkahId: string;
+  tahapUnggah: string | null;
+  tahapLabel: string | null;
+  butuhNomor: boolean;
+  fileSudah: string[];
+}) {
+  const router = useRouter();
+  const [catatan, setCatatan] = useState("");
+  const [nomor, setNomor] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function jalankan(aksi: "setujui" | "kembalikan" | "tolak") {
+    if (aksi === "tolak" && !confirm("Tolak dokumen ini? Dokumen yang ditolak tidak bisa diajukan ulang.")) return;
+    setBusy(true);
+    setError(null);
+    const r = await aksiLangkah(props.langkahId, aksi, catatan, nomor);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+
+  const fileKurang = !!props.tahapUnggah && props.fileSudah.length === 0;
+  return (
+    <div className="card stack" style={{ gap: 14, marginTop: 8, background: "var(--paper)" }}>
+      <span className="eyebrow green">Tindakanmu</span>
+      {props.tahapUnggah && (
+        <>
+          {props.fileSudah.length > 0
+            ? <p className="small">Sudah diunggah: {props.fileSudah.join(", ")}.</p>
+            : <p className="small muted">Unggah {props.tahapLabel} sebelum menyetujui.</p>}
+          <UnggahTahap dokumenId={props.dokumenId} tahap={props.tahapUnggah} label={`Unggah ${props.tahapLabel}`} onDone={() => router.refresh()} />
+        </>
+      )}
+      {props.butuhNomor && (
+        <label className="field">Nomor dokumen<input value={nomor} onChange={(e) => setNomor(e.target.value)} placeholder="Nomor sesuai pola SAK" /></label>
+      )}
+      <label className="field">
+        Catatan<span className="hint">Wajib jika mengembalikan atau menolak.</span>
+        <textarea rows={3} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+      </label>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      <div className="row" style={{ gap: 10 }}>
+        <button type="button" className="btn" disabled={busy || fileKurang || (props.butuhNomor && !nomor.trim())} onClick={() => jalankan("setujui")}>Setujui</button>
+        <button type="button" className="btn ghost" disabled={busy || !catatan.trim()} onClick={() => jalankan("kembalikan")}>Kembalikan untuk revisi</button>
+        <button type="button" className="btn danger" disabled={busy || !catatan.trim()} onClick={() => jalankan("tolak")}>Tolak</button>
+      </div>
+    </div>
+  );
+}
+
+export function TandaiEksternal({ dokumenId, langkahId, bolehBukti }: { dokumenId: string; langkahId: string; bolehBukti: boolean }) {
+  const router = useRouter();
+  const [catatan, setCatatan] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function tandai() {
+    setBusy(true);
+    setError(null);
+    const r = await tandaiEksternal(langkahId, catatan);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+  return (
+    <div className="card stack" style={{ gap: 12, marginTop: 8, background: "var(--paper)" }}>
+      {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label="Bukti (opsional)" onDone={() => router.refresh()} />}
+      <label className="field">Catatan <span className="hint">Opsional, misalnya kepada siapa diserahkan.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      <button type="button" className="btn" disabled={busy} onClick={tandai} style={{ alignSelf: "flex-start" }}>Tandai sudah dilakukan</button>
+    </div>
+  );
+}
+
+export function Batalkan({ dokumenId }: { dokumenId: string }) {
+  const router = useRouter();
+  const [buka, setBuka] = useState(false);
+  const [alasan, setAlasan] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!buka) return <button type="button" className="btn danger" onClick={() => setBuka(true)}>Batalkan pengajuan</button>;
+  async function batal() {
+    setBusy(true);
+    setError(null);
+    const r = await batalkanDokumen(dokumenId, alasan);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+  return (
+    <div className="card stack" style={{ gap: 10, minWidth: 280 }}>
+      <label className="field">Alasan pembatalan<input value={alasan} onChange={(e) => setAlasan(e.target.value)} autoFocus /></label>
+      <p className="small muted">Nomor yang sudah keluar tetap tercatat dan tidak dipakai lagi.</p>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn danger" disabled={busy || !alasan.trim()} onClick={batal}>Batalkan dokumen</button>
+        <button type="button" className="btn ghost" onClick={() => setBuka(false)}>Tidak jadi</button>
+      </div>
+    </div>
+  );
+}

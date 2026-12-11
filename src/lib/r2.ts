@@ -10,6 +10,10 @@ function r2() {
     region: "auto",
     endpoint: `https://${serverEnv("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: serverEnv("R2_ACCESS_KEY_ID"), secretAccessKey: serverEnv("R2_SECRET_ACCESS_KEY") },
+    // Newer SDKs otherwise bake a CRC32 of an *empty* body into presigned PUT URLs,
+    // and R2 rejects the real upload (seen in the browser as "Failed to fetch").
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   return client;
 }

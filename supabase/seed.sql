@@ -1,8 +1,11 @@
 -- Reference data for Tahap 0. Organisations, people and pembina are entered by the
 -- admin after launch (the full list of 22 organisations is not in the repo).
 
-insert into public.periode (nama, mulai, selesai, aktif) values
-  ('2026/2027', '2026-01-01', '2026-12-31', true)     -- adjust to the real cabinet term
+-- Only when no period is active yet (adjust dates to the real cabinet term), so the
+-- seed can be re-run safely after the admin has set the real period.
+insert into public.periode (nama, mulai, selesai, aktif)
+select '2026/2027', '2026-01-01', '2026-12-31', true
+where not exists (select 1 from public.periode where aktif)
 on conflict (nama) do nothing;
 
 insert into public.pengaturan (kunci, nilai) values
