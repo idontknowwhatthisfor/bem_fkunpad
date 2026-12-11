@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { bisaDibuka } from "@/lib/editor";
 import { cocok, pohon, type Folder, type TemplateRow } from "@/lib/template-folder";
 
 const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
@@ -13,19 +15,26 @@ function Ikon({ folder }: { folder?: boolean }) {
   );
 }
 
+/** A template: its name opens it (view only) when the viewer can show it; Unduh downloads it. */
 function Berkas({ t, path }: { t: TemplateRow; path?: boolean }) {
-  return (
-    <li>
-      <a href={`/api/templates/${t.id}`} className="tpl-row">
-        <Ikon />
-        <span className="stack" style={{ gap: 2, minWidth: 0 }}>
-          <strong className="tpl-nama">{t.nama}</strong>
-          <span className="small muted">
-            {path && t.folder ? `${t.folder} · ` : ""}Versi {t.versi} · {fmt.format(new Date(t.created_at))}
-          </span>
+  const isi = (
+    <>
+      <Ikon />
+      <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+        <strong className="tpl-nama">{t.nama}</strong>
+        <span className="small muted">
+          {path && t.folder ? `${t.folder} · ` : ""}Versi {t.versi} · {fmt.format(new Date(t.created_at))}
         </span>
-        <span className="small tpl-unduh">Unduh</span>
-      </a>
+      </span>
+    </>
+  );
+  const unduh = `/api/templates/${t.id}`;
+  return (
+    <li className="tpl-row">
+      {bisaDibuka(`x.${t.ext ?? ""}`)
+        ? <Link href={`/persuratan/template/${t.id}`} className="tpl-buka" title="Lihat template">{isi}</Link>
+        : <a href={unduh} className="tpl-buka">{isi}</a>}
+      <a href={unduh} className="small tpl-unduh" aria-label={`Unduh ${t.nama}`}>Unduh</a>
     </li>
   );
 }

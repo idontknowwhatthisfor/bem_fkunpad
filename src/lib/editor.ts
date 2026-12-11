@@ -27,9 +27,12 @@ export async function pilihTahap(calon: Tahap[], boleh: (tahap: Tahap) => Promis
   return null;
 }
 
-/** The iframe address for public/office/index.html (see office_editor/web/src/web-host.ts). */
-export function alamatEditor(p: { versiId: string; nama: string; bolehEdit: boolean; penulis?: string }): string {
-  const q = new URLSearchParams({ src: `/api/files/${p.versiId}`, name: p.nama, lang: "id" });
+/**
+ * The iframe address for public/office/index.html (see office_editor/web/src/web-host.ts).
+ * `src`: a same-site route that returns the file (or redirects to it), e.g. /api/files/<versi>.
+ */
+export function alamatEditor(p: { src: string; nama: string; bolehEdit: boolean; penulis?: string }): string {
+  const q = new URLSearchParams({ src: p.src, name: p.nama, lang: "id" });
   if (p.penulis) q.set("author", p.penulis); // author of comments added in the editor
   if (!p.bolehEdit) q.set("readonly", "");
   return `/office/index.html?${q}`;

@@ -342,11 +342,12 @@ async function Arsip({ me, supabase, sp }: { me: Me; supabase: Client; sp: Await
 
 async function TemplateDanKontak({ me, supabase }: { me: Me; supabase: Client }) {
   const [{ data: templates }, { data: kontakRow }] = await Promise.all([
-    supabase.from("template").select("id, nama, versi, folder, sha256, created_at").eq("aktif", true).order("nama"),
+    supabase.from("template").select("id, nama, versi, folder, sha256, created_at, r2_key").eq("aktif", true).order("nama"),
     supabase.from("pengaturan").select("nilai").eq("kunci", "kontak").maybeSingle(),
   ]);
   const kontak = (Array.isArray(kontakRow?.nilai) ? kontakRow.nilai : []) as { who: string; detail: string }[];
-  const rows = (templates ?? []) as TemplateRow[];
+  // The storage key stays on the server; the list only needs the file type.
+  const rows: TemplateRow[] = (templates ?? []).map(({ r2_key, ...t }) => ({ ...t, ext: String(r2_key).split(".").pop()?.toLowerCase() }));
 
   return (
     <section id="panduan" className="section split">

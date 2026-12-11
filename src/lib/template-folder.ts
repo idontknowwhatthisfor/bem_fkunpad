@@ -1,7 +1,8 @@
 // Templates are shown the way they sit in the Sekretariat's Drive ("Format Surat / Kegiatan Akademik").
 // Pure helpers for the folder view, search and the folder import; no React, no I/O.
 
-export type TemplateRow = { id: string; nama: string; versi: number; folder: string | null; created_at: string; sha256?: string | null };
+/** `ext`: the file type ("docx", "pdf"…), from its storage key; decides whether it opens in the viewer. */
+export type TemplateRow = { id: string; nama: string; versi: number; folder: string | null; created_at: string; sha256?: string | null; ext?: string };
 
 export const SEP = " / ";
 

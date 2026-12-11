@@ -70,7 +70,7 @@ async function Buka({ params }: { params: PageProps<"/persuratan/dokumen/[id]/bu
         <a href={`/api/files/${file.id}?unduh=1`} className="btn">Unduh</a>
       </div>
       <EditorFile
-        src={alamatEditor({ versiId: file.id, nama: file.nama_asli, bolehEdit: !!tahap, penulis: me.nama })}
+        src={alamatEditor({ src: `/api/files/${file.id}`, nama: file.nama_asli, bolehEdit: !!tahap, penulis: me.nama })}
         dokumenId={id}
         tahap={tahap}
         namaFile={file.nama_asli}

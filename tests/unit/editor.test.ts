@@ -36,17 +36,18 @@ describe("pilihTahap", () => {
 describe("alamatEditor", () => {
   it("points the editor at the file route and marks view-only", () => {
     const id = "00000000-0000-0000-0000-000000000001";
-    const edit = new URL(alamatEditor({ versiId: id, nama: "Surat & TOR.docx", bolehEdit: true }), "http://x");
+    const edit = new URL(alamatEditor({ src: `/api/files/${id}`, nama: "Surat & TOR.docx", bolehEdit: true }), "http://x");
     expect(edit.pathname).toBe("/office/index.html");
     expect(edit.searchParams.get("src")).toBe(`/api/files/${id}`);
     expect(edit.searchParams.get("name")).toBe("Surat & TOR.docx");
     expect(edit.searchParams.has("readonly")).toBe(false);
-    const view = new URL(alamatEditor({ versiId: id, nama: "a.pdf", bolehEdit: false }), "http://x");
+    const view = new URL(alamatEditor({ src: `/api/templates/${id}`, nama: "a.pdf", bolehEdit: false }), "http://x");
+    expect(view.searchParams.get("src")).toBe(`/api/templates/${id}`);
     expect(view.searchParams.has("readonly")).toBe(true);
     expect(view.searchParams.has("author")).toBe(false);
   });
   it("passes the user's name as the author of new comments", () => {
-    const u = new URL(alamatEditor({ versiId: "x", nama: "a.docx", bolehEdit: true, penulis: "Siti Aminah" }), "http://x");
+    const u = new URL(alamatEditor({ src: "/api/files/x", nama: "a.docx", bolehEdit: true, penulis: "Siti Aminah" }), "http://x");
     expect(u.searchParams.get("author")).toBe("Siti Aminah");
   });
 });
