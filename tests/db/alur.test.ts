@@ -296,6 +296,16 @@ describe("template", () => {
     expect(all!.v).toEqual([1, 2]);
   });
 
+  it("keeps the folder and hash; a new version without a folder inherits it", async () => {
+    const h = "a".repeat(64);
+    const v1 = await act<{ folder: string; sha256: string }>(db, U.sak,
+      `select * from tambah_template('Surat Undangan Internal', 'tpl/d.docx', null, null, ' Format Surat/Kegiatan Akademik ', $1)`, [h]);
+    expect(v1).toMatchObject({ folder: "Format Surat / Kegiatan Akademik", sha256: h });
+    const v2 = await act<{ folder: string; versi: number }>(db, U.sak, `select * from tambah_template('Surat Undangan Internal', 'tpl/e.docx')`);
+    expect(v2).toMatchObject({ folder: "Format Surat / Kegiatan Akademik", versi: 2 });
+    await expect(act(db, U.sak, `select * from tambah_template('X', 'tpl/f.docx', null, null, null, 'nothex')`)).rejects.toThrow(/sha256/);
+  });
+
   it("only SAK uploads templates", async () => {
     await expect(act(db, U.pengaju, `select * from tambah_template('Format TOR', 'tpl/c.docx')`)).rejects.toThrow(/Hanya SAK/);
   });

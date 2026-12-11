@@ -6,6 +6,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { PERAN_LABEL, tanggal, type StatusDokumen } from "@/lib/label";
 import { getMe, isSigner, isStaff, type Me } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
+import type { TemplateRow } from "@/lib/template-folder";
+import { TemplateBrowser } from "./_components/template-browser";
+import { TemplateImport } from "./_components/template-import";
 import { TemplateUpload } from "./_components/template-upload";
 
 type SP = PageProps<"/persuratan">["searchParams"];
@@ -339,25 +342,30 @@ async function Arsip({ me, supabase, sp }: { me: Me; supabase: Client; sp: Await
 
 async function TemplateDanKontak({ me, supabase }: { me: Me; supabase: Client }) {
   const [{ data: templates }, { data: kontakRow }] = await Promise.all([
-    supabase.from("template").select("id, nama, versi, label, created_at").eq("aktif", true).order("nama"),
+    supabase.from("template").select("id, nama, versi, folder, sha256, created_at").eq("aktif", true).order("nama"),
     supabase.from("pengaturan").select("nilai").eq("kunci", "kontak").maybeSingle(),
   ]);
   const kontak = (Array.isArray(kontakRow?.nilai) ? kontakRow.nilai : []) as { who: string; detail: string }[];
+  const rows = (templates ?? []) as TemplateRow[];
 
   return (
     <section id="panduan" className="section split">
       <div className="main stack" style={{ gap: 20 }}>
         <div className="stack" style={{ gap: 8 }}><span className="eyebrow">Template</span><h2 className="h2">Unduh format terbaru</h2></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-          {(templates ?? []).length === 0 && <p className="muted">Belum ada template. SAK bisa mengunggahnya di sini.</p>}
-          {(templates ?? []).map((t) => (
-            <a key={t.id} href={`/api/templates/${t.id}`} className="card tight row" style={{ gap: 14, textDecoration: "none", color: "var(--ink)", flexWrap: "nowrap" }}>
-              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004d18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" /></svg>
-              <span className="stack" style={{ gap: 2 }}><strong>{t.nama}</strong><span className="small muted">Versi {t.versi} · {tanggal(t.created_at)}{t.label ? ` · ${t.label}` : ""}</span></span>
-            </a>
-          ))}
-        </div>
-        {isStaff(me) && <TemplateUpload />}
+        <TemplateBrowser templates={rows} />
+        {isStaff(me) && (
+          <details className="card stack" style={{ gap: 18 }}>
+            <summary style={{ cursor: "pointer" }}><span className="eyebrow green">Kelola template (SAK)</span></summary>
+            <div className="stack" style={{ gap: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 18 }}>Impor folder dari Drive</h3>
+              <TemplateImport templates={rows} />
+            </div>
+            <div className="stack" style={{ gap: 10, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
+              <h3 style={{ margin: 0, fontSize: 18 }}>Unggah satu file</h3>
+              <TemplateUpload templates={rows} />
+            </div>
+          </details>
+        )}
       </div>
       <div className="side card" style={{ gap: 14 }}>
         <span className="eyebrow green">Panduan dan kontak</span>

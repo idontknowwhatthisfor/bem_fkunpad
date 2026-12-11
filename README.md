@@ -25,7 +25,7 @@ src/app/persuratan/    dashboard, /ajukan (form), /dokumen/[id] (detail + step a
 src/app/admin/         /pengguna, /organisasi, /konten/[tabel], /aspirasi
 src/app/auth/          Google callback (links the sign-in to the allowlist), sign-out
 src/app/api/files/     upload-url → (browser PUTs to R2) → register; [versiId] = 5-minute download link
-src/app/api/templates/ same pattern for templates (SAK uploads)
+src/app/api/templates/ same pattern for templates (SAK uploads; folder import in /persuratan mirrors the Drive layout)
 src/app/api/media/     image uploads for editors (pub/ prefix)
 src/app/media/[...]    public images: redirects to a presigned R2 link
 src/lib/konten.ts      cached public reads ('use cache' + cacheTag 'konten'; editor saves call updateTag)

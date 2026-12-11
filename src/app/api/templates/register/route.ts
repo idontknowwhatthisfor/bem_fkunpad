@@ -4,7 +4,7 @@ import { deleteObject, headObject } from "@/lib/r2";
 import { httpStatusFor } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 
-// POST { nama, key, namaFile, jenisKode?, label? } after the browser PUT succeeded.
+// POST { nama, key, namaFile, jenisKode?, label?, folder?, sha256? } after the browser PUT succeeded.
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body.nama !== "string" || typeof body.key !== "string" || !/^tpl\/[0-9a-f-]{36}\.[a-z]+$/.test(body.key)) {
@@ -28,6 +28,8 @@ export async function POST(request: NextRequest) {
     p_r2_key: body.key,
     p_jenis_kode: typeof body.jenisKode === "string" ? body.jenisKode : null,
     p_label: typeof body.label === "string" ? body.label : null,
+    p_folder: typeof body.folder === "string" ? body.folder : null,
+    p_sha256: typeof body.sha256 === "string" ? body.sha256 : null,
   });
   if (error) {
     const status = httpStatusFor(error.code);

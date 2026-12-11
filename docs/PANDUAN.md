@@ -83,7 +83,7 @@ Peminjaman pada Sabtu, Minggu atau di gedung C6 tetap bisa dikirim, tetapi SAK a
 
 ### Arsip dan template
 
-Dokumen yang selesai masuk ke **Arsip**. Cari dengan nomor, nama kegiatan atau nama file, dan saring per periode, jenis atau bulan selesai. Format TOR, surat, LPJ dan formulir terbaru ada di bagian **Template**.
+Dokumen yang selesai masuk ke **Arsip**. Cari dengan nomor, nama kegiatan atau nama file, dan saring per periode, jenis atau bulan selesai. Format TOR, surat, LPJ dan formulir terbaru ada di bagian **Template**, disusun per folder sama seperti di Drive Sekretariat (Format LPJ, Format Surat, Format TOR). Ketik di kotak cari untuk mencari di semua folder sekaligus, misalnya "dispensasi" atau "kegiatan akademik".
 
 ## Untuk SAK
 
@@ -96,6 +96,15 @@ SAK memeriksa setiap pengajuan pertama kali, memberi nomor, dan bisa mengembalik
    2. Ketik nomor dokumen di **Nomor dokumen**. Untuk saat ini nomor diketik manual sesuai pola SAK. Nomor yang sama tidak bisa dipakai dua kali untuk jenis dokumen dan periode yang sama.
    3. Klik **Setujui**. Dokumen berpindah ke penanda tangan berikutnya dan perubahannya langsung terlihat di tabel status pengaju.
 4. Untuk mengembalikan atau menolak, tulis **Catatan** lalu klik **Kembalikan untuk revisi** atau **Tolak**. Catatan tampil di halaman dokumen pengaju.
+
+### Memperbarui template
+
+Buka **Kelola template (SAK)** di bawah daftar template.
+
+- **Impor folder dari Drive**: di Drive, unduh folder *Format Kesekretariatan FK Unpad*, ekstrak zip-nya, lalu pilih folder hasil ekstrak. Situs menampilkan rencana untuk setiap file: *Baru*, *Versi baru* (isinya berubah), *Sama* (dilewati) atau *Dilewati* (folder SOP, gambar, atau file .doc lama). Periksa, lalu klik **Impor**. Impor ulang aman: hanya file yang berubah yang diunggah.
+- File .doc lama tidak diterima. Buka di Word, simpan sebagai .docx, lalu impor lagi.
+- **Unggah satu file**: pilih folder, isi nama template sama persis dengan nama file di Drive, lalu pilih file. Nama yang sudah ada menjadi versi baru; versi lama tetap tersimpan.
+- Komentar Word di dalam file ikut terunduh oleh pengguna. Hapus komentar yang bukan petunjuk pengisian sebelum mengunggah.
 
 Nomor sertifikat hanya butuh nomor, tanpa file; dokumen langsung selesai setelah SAK menyetujui. Jika dokumen dikembalikan setelah dinomori, nomornya tetap dan SAK tidak perlu mengetik ulang.
 

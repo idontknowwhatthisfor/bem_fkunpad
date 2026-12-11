@@ -32,10 +32,16 @@ export function unggahDokumen(dokumenId: string, tahap: string, file: File, lamp
   });
 }
 
-export function unggahTemplate(nama: string, file: File, jenisKode?: string) {
+export function unggahTemplate(nama: string, file: File, opts: { jenisKode?: string | null; folder?: string | null; sha256?: string } = {}) {
   return unggahFile({
     file,
     presign: (mime) => post("/api/templates/upload-url", { nama: file.name, mime, ukuran: file.size }),
-    register: (key) => post("/api/templates/register", { nama, key, namaFile: file.name, jenisKode }),
+    register: (key) => post("/api/templates/register", { nama, key, namaFile: file.name, ...opts }),
   });
+}
+
+/** Hex SHA-256 of a file, used to skip unchanged templates on re-import. */
+export async function sha256Hex(file: Blob): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
