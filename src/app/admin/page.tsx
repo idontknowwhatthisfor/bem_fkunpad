@@ -25,7 +25,8 @@ async function Menu() {
   if (!me) redirect("/belum-terdaftar");
   const editor = me.roles.has("editor") || me.roles.has("admin");
   const advokasi = me.roles.has("advokasi") || me.roles.has("admin");
-  if (!editor && !advokasi) return <p className="alert warn">Halaman ini untuk editor situs dan Departemen Advokasi. Minta admin menambahkan peranmu.</p>;
+  const admin = me.roles.has("admin");
+  if (!editor && !advokasi) return <p className="alert warn">Halaman ini untuk admin, editor situs dan Departemen Advokasi. Minta admin menambahkan peranmu.</p>;
 
   let baru = 0;
   if (advokasi) {
@@ -34,6 +35,18 @@ async function Menu() {
   }
   return (
     <div className="grid-auto">
+      {admin && (
+        <>
+          <Link href="/admin/pengguna" className="card stack" style={{ gap: 6, textDecoration: "none", color: "var(--ink)" }}>
+            <strong style={{ fontSize: 18 }}>Pengguna &amp; peran</strong>
+            <span className="muted small">Siapa yang bisa masuk dan apa perannya, termasuk serah terima.</span>
+          </Link>
+          <Link href="/admin/organisasi" className="card stack" style={{ gap: 6, textDecoration: "none", color: "var(--ink)" }}>
+            <strong style={{ fontSize: 18 }}>Organisasi</strong>
+            <span className="muted small">Organisasi pengaju, pembina dan penahanan pengajuan.</span>
+          </Link>
+        </>
+      )}
       {advokasi && (
         <Link href="/admin/aspirasi" className="card stack" style={{ gap: 6, textDecoration: "none", color: "var(--ink)" }}>
           <strong style={{ fontSize: 18 }}>Aspirasi masuk</strong>

@@ -85,7 +85,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .badge.grey { background: var(--grey-bg); color: var(--muted); }
 .badge.gold { background: var(--gold); color: var(--ink); }
 
-.table-wrap { overflow-x: auto; }
+/* min-width: 0 lets the scroll box shrink inside flex columns; position: relative keeps
+   absolutely positioned screen-reader labels inside it instead of widening the page. */
+.table-wrap { overflow-x: auto; min-width: 0; max-width: 100%; position: relative; }
 .doc-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-l); overflow: clip; font-size: 14px; line-height: 20px; }
 .doc-table th, .doc-table td { text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .doc-table thead th { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
@@ -95,10 +97,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .empty { padding: 24px; text-align: center; color: var(--muted); }
 
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
-.field .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
+/* Hints render below the control (order), so a hint never pushes its input down and
+   inputs in side-by-side fields stay on one line. */
+.field .hint { font-weight: 400; color: var(--muted); font-size: 13px; order: 1; }
+.form-grid { align-items: start; }
 .input, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .field select, .field textarea {
   font-size: 15px; font-weight: 400; padding: 11px 12px; border: 1px solid var(--muted); border-radius: var(--radius-s); background: var(--white); min-height: 44px; width: 100%;
 }
+/* Same box height for one-line inputs and dropdowns (browsers differ by a pixel or two). */
+.field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .field select { height: 46px; padding-top: 0; padding-bottom: 0; }
 .field input[readonly] { background: var(--grey-bg); border-color: var(--line); color: var(--muted); }
 .check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--green); margin: 0; }
