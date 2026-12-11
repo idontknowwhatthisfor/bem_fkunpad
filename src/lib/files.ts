@@ -50,3 +50,6 @@ export function contentDisposition(nama: string, inline: boolean): string {
 }
 
 export const viewInline = (mime: string) => mime === "application/pdf" || mime.startsWith("image/");
+
+/** tpl/{random}.{ext} — template files are not tied to a document. */
+export const templateKey = (random: string, ext: Ext) => `tpl/${random}.${ext}`;

@@ -43,3 +43,12 @@ export async function one<T = Record<string, unknown>>(tx: Transaction | PGlite,
   const r = await tx.query<T>(sql, params);
   return r.rows[0];
 }
+
+/** Like `as`, but commits: for multi-step workflows. Returns the first row. */
+export async function act<T = Record<string, unknown>>(db: PGlite, authId: string, sql: string, params: unknown[] = []) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [authId]);
+    await tx.exec(`set local role authenticated`);
+    return (await tx.query<T>(sql, params)).rows[0];
+  });
+}

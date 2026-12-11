@@ -14,3 +14,6 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 -- Matches a project with "Grant API access to new tables automatically" turned OFF:
 -- no default table privileges, so migrations must grant explicitly.
+-- Supabase does grant EXECUTE on new functions to anon/authenticated by default;
+-- mirror that so tests prove internal functions are locked down.
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

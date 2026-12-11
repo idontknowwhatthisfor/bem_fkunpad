@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +16,7 @@ export default function PersuratanPage() {
 }
 
 async function Akun() {
+  await connection(); // per-request: Supabase reads the clock to check token expiry
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/masuk?next=/persuratan");

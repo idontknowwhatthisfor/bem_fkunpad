@@ -10,7 +10,8 @@ insert into public.pengaturan (kunci, nilai) values
   ('jam_sak', '{"mulai": "08:00", "selesai": "20:00", "zona": "Asia/Jakarta"}'),
   ('pengingat_hari', '3'),
   ('ukuran_maks_mb', '25'),
-  ('nama_file', '{"pola": "[{org}] {jenis}_{kegiatan}", "pola_revisi_tor": "{nomor}_{kegiatan}"}')
+  ('nama_file', '{"pola": "[{org}] {jenis}_{kegiatan}", "pola_revisi_tor": "{nomor}_{kegiatan}"}'),
+  ('kontak', '[]')
 on conflict (kunci) do nothing;
 
 -- Approval chains. "kondisi" is evaluated when a document is submitted (Tahap 1):
@@ -21,7 +22,7 @@ insert into public.jenis_dokumen (kode, nama, kelompok, butuh_tor, tenggat, rant
   ('TOR', 'TOR', 'tor', false,
    '{"min_hari_sebelum": 30, "tolak": false}',
    '[
-     {"peran": "sak",       "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori"},
+     {"peran": "sak",       "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori", "nomor": true},
      {"peran": "sekjen",    "label": "TTD Ketua BEM",                 "tahap_unggah": "ttd_bem"},
      {"peran": "pembina",   "label": "TTD Pembina",                   "tahap_unggah": "ttd_pembina"},
      {"peran": "sbk",       "label": "TTD Dekan",                     "tahap_unggah": "final", "kondisi": "kegiatan_eksternal"},
@@ -31,21 +32,21 @@ insert into public.jenis_dokumen (kode, nama, kelompok, butuh_tor, tenggat, rant
    '{"Formulir Kesediaan Membuat LPJ", "Formulir Tanda Terima TOR"}'),
   ('SURAT-SBK', 'Surat SBK', 'surat_sbk', false, '{}',
    '[
-     {"peran": "sak",     "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori"},
+     {"peran": "sak",     "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori", "nomor": true},
      {"peran": "sekjen",  "label": "TTD Ketua BEM",                 "tahap_unggah": "ttd_bem"},
      {"peran": "pembina", "label": "TTD Pembina",                   "tahap_unggah": "ttd_pembina"},
      {"peran": "sbk",     "label": "Diterima SBK",                  "tahap_unggah": "bukti_eksternal"}
    ]', '{}'),
   ('SURAT-NONSBK', 'Surat Non-SBK', 'surat_non_sbk', false, '{}',
    '[
-     {"peran": "sak",     "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori"},
+     {"peran": "sak",     "label": "Pemeriksaan dan penomoran SAK", "tahap_unggah": "dinomori", "nomor": true},
      {"peran": "sekjen",  "label": "TTD Ketua BEM",                 "tahap_unggah": "ttd_bem"},
      {"peran": "pembina", "label": "TTD Pembina",                   "tahap_unggah": "ttd_pembina"},
      {"peran": "pengaju", "label": "Penyerahan ke SBRT",            "eksternal": true, "kondisi": "sarpras"},
      {"peran": "sbrt",    "label": "Konfirmasi SBRT",               "kondisi": "sarpras"}
    ]', '{}'),
   ('SERT', 'Nomor sertifikat', 'sertifikat', false, '{}',
-   '[{"peran": "sak", "label": "Penomoran SAK"}]', '{}'),
+   '[{"peran": "sak", "label": "Penomoran SAK", "nomor": true}]', '{}'),
   ('LPJ', 'LPJ', 'lpj', true,
    '{"hari_setelah_kegiatan": 10}',
    '[
@@ -55,6 +56,8 @@ insert into public.jenis_dokumen (kode, nama, kelompok, butuh_tor, tenggat, rant
    ]',
    '{"Form Tanda Terima LPJ"}')
 on conflict (kode) do nothing;
+
+update public.jenis_dokumen set butuh_file = false where kode = 'SERT';
 
 -- Known letter types; SAK completes the 4 SBK + 13 Non-SBK list in the admin screen.
 insert into public.jenis_surat (kode, jenis_dokumen_kode, nama, tenggat, sarpras) values
