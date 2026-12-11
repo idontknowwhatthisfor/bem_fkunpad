@@ -22,7 +22,7 @@ export default async function Beranda() {
         <div className="container row" style={{ paddingTop: 88, paddingBottom: 104, gap: 56 }}>
           <div className="stack" style={{ flex: "999 1 480px", minWidth: 0, gap: 22 }}>
             <span className="eyebrow" style={{ color: "var(--mint)" }}>Badan Eksekutif Mahasiswa · Fakultas Kedokteran Universitas Padjadjaran</span>
-            <h1 style={{ fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.02em" }}>Bersama melayani mahasiswa FK Unpad.</h1>
+            <h1 style={{ fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.02em" }}>https://github.com/fufu-fafa keren</h1>
             <p style={{ fontSize: 18, lineHeight: "28px", color: "var(--mint)", maxWidth: 560 }}>Wadah aspirasi, advokasi dan pengembangan diri bagi seluruh mahasiswa Fakultas Kedokteran Universitas Padjadjaran.</p>
             <div className="row" style={{ gap: 12, paddingTop: 8 }}>
               <Link href="/aspirasi" className="btn gold">Sampaikan Aspirasi</Link>
