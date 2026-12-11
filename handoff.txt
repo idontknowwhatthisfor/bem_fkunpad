@@ -1,0 +1,124 @@
+# Handoff: PDF/Word viewer in persuratan (bugs and open gaps)
+
+Written 2026-12-12. The viewer/editor lives in the sibling repo `../office_editor` (`web/`), and is
+built into this repo's `public/office/` with `cd ../office_editor/web && npm run build:web`.
+Paths below are relative to `../office_editor/web/` unless they start with `src/app` (this repo).
+
+## State of the work
+
+| Repo | Status |
+| --- | --- |
+| office_editor | Committed on `main`: `18da66f` (web embed mode, Word comments) and `ced45ba` (resolve/reopen). Not pushed. |
+| bem_site | **Nothing committed.** Viewer page `src/app/persuratan/dokumen/[id]/buka/[versiId]/`, template viewer `src/app/persuratan/template/[id]/`, `src/lib/editor.ts` + test, the Buka link, template list change, ESLint ignore for `public/office/`, README note, and the built `public/office/` (7.9 MB). |
+
+Checks at hand-off: office_editor typecheck passes; bem_site typecheck, lint and 78 unit tests pass.
+
+---
+
+## Bug 1: floating pictures ("In Front of Text") land in the wrong place (open)
+
+**Seen in:** `../templates/Format TOR/Form Kesediaan Membuat LPJ.docx`. Word shows the KEMA logo
+on the left of the green letterhead, with the three centered lines beside it. The viewer shows the
+logo top-right, and the letterhead text pushed down below it.
+
+**The file:** the logo is in `word/header1.xml`, inside the centered paragraph "KELUARGA
+MAHASISWA", as a floating picture:
+
+```xml
+<wp:anchor … simplePos="0">
+  <wp:positionH relativeFrom="column"><wp:posOffset>31750</wp:posOffset></wp:positionH>      <!-- 2.5pt from the column's left -->
+  <wp:positionV relativeFrom="paragraph"><wp:posOffset>-238124</wp:posOffset></wp:positionV> <!-- 18.75pt above the paragraph -->
+  <wp:extent cx="1009650" cy="877570"/>                                                       <!-- 79.5pt × 69.1pt -->
+  <wp:wrapNone/>
+```
+
+Word takes it out of the text flow (it uses no line space) and places it from the column's left
+edge and the paragraph's top.
+
+**What docx-preview 0.4.1 does** (`node_modules/docx-preview/dist/docx-preview.mjs`):
+- `parseDrawingWrapper` (line 2070, `wrapNone` branch at 2123) gives the drawing
+  `width: 0; height: 0; position: relative; left: 2.5pt; top: -18.75pt`. It reads
+  `relativeFrom` but **drops it** from the output.
+- `renderDrawing` (line 3603) then makes the box `display: inline-block`.
+- The result is a 0×0 inline box at the picture's place **in the text**, after "KELUARGA
+  MAHASISWA". On a centered line that's right of centre, so the offsets are applied from there.
+  The 92 px tall image hangs out of the box but still sets the line's height. The text sits on
+  that tall line's baseline, so it appears below the logo.
+
+Measured in the browser: image at x=651…757 px; the paragraph spans x=287…813 px and is 96.5 px
+tall (one line of text).
+
+**Suggested fix** (office_editor, `src/docx/`): after `renderDocument`, in the viewer
+(`viewer.ts` `renderPages`, options at line 119; this also covers Export as PDF via
+`printDocx`) and the editor (`editor.ts` `show()`, options at line 145):
+1. Find the `wrapNone` drawings: the `div` docx-preview made with `width: 0px; height: 0px`
+   around an `img`. Matching them to their `wp:anchor` in the XML (in document order, per part:
+   document, headers, footers) gives back `relativeFrom`.
+2. Take each one out of the flow (`position: absolute`), and place it from the box that
+   `relativeFrom` names:
+   - `column` / `margin`: the left edge of the page's text area;
+   - `page`: the page's edge;
+   - `paragraph` / `line` (vertical): the top of the paragraph. That paragraph gets
+     `position: relative`.
+3. Also handle `wp:align` (left/center/right) when there's no `posOffset`, and `behindDoc="1"`
+   (z-index below the text).
+4. The editor works on one long sheet with no page breaks. Check that `page`-relative pictures
+   still land on the right page there, or fall back to the text area.
+5. Test with this template and against Word (Word's look is in the screenshot the user shared).
+   Then run `npm run build:web` and commit the bundle in bem_site.
+
+Not checked: whether `wrapSquare` / `wrapTight` pictures (no float unless `wp:align` is
+left/right) have a similar problem. The Android app uses the same code, so it very likely shows
+the same bug.
+
+---
+
+## Gap 2: no Comments button in the Android viewer (open)
+
+The Word viewer's Comments button is added to the page's own bottom bar (`src/pagebar.ts`,
+`PageBarHost.comments`). In the Android app that bar is drawn natively (`PageBar.kt`, state sent as
+`NativeBarState` in `src/pagebar.ts:33`), and the native bar has no comments action. So in the app,
+comments are highlighted and tapping highlighted text opens the panel, but there is no button to
+open the list. The editor's toolbar button does work in the app, because toolbars are mirrored
+generically.
+
+Fix: add `comments` (count) to `NativeBarState` and a `comments` action in
+`window.officePageBar`. Then add the button to `PageBar.kt`.
+
+## Gap 3: comment editing limits (known, by design for now)
+
+In `src/docx/comments.ts`:
+- **Whole paragraphs:** a new comment covers whole paragraphs (the caret's, or the selection's
+  first to last), not just the selected words.
+- **No replies:** replies can't be written.
+- **Not in undo:** comment changes aren't part of undo/redo. Undo keeps the file marked
+  changed while comment changes exist.
+- **Locked paragraphs:** paragraphs that hold comment marks are locked for text editing (greyed).
+  Only the comments themselves can be changed.
+- **Author name:** with no `?author=` in the address, the editor asks for a name once and keeps
+  it in localStorage (`officeeditor.commentAuthor`). bem_site passes the signed-in user's name.
+
+## Not verified (needs a signed-in session)
+
+Google sign-in can't be done from the test browser, so these were only checked signed out, where
+they redirect to `/masuk`:
+- `/persuratan/dokumen/[id]/buka/[versiId]`: open, edit, then "Simpan sebagai versi baru".
+  Check that the upload to R2 and `daftarkan_file` register a new version, under the stage
+  `boleh_unggah` allows.
+- `/persuratan/template/[id]`: opening a real template view-only from the template list
+  ("Unduh format terbaru").
+- Which stage a saved edit lands under, for the different roles (submitter in draf /
+  dikembalikan; signer on a step with `tahap_unggah`).
+
+The editor itself, saving, and comment changes were tested in an iframe test page with sample
+files, and the saved `.docx` files were opened in Microsoft Word.
+
+## Testing notes
+
+- `../office_editor/test-files/make_comments_docx.py` builds `comments.docx` (3 comments: a
+  reply, a resolved one). The test files folder is git-ignored except for the generator scripts.
+- Word's AppleScript can't read a comment's resolved state (`done` comes back empty). To check
+  it, have Word open the file and save a copy (`save as … file format format document`). Then
+  read `word/commentsExtended.xml` in that copy.
+- `removeChild … not a child of this node` errors in the dev server log came from the test pages
+  replacing `document.body` under React. They are not an app bug.
