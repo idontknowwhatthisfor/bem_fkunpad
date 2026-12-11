@@ -10,7 +10,7 @@ export function TombolGoogle({ next }: { next: string }) {
     });
   }
   return (
-    <button type="button" onClick={masuk} style={{ font: "inherit", fontWeight: 700, padding: "12px 20px", borderRadius: 8, border: "none", background: "#004d18", color: "#fff", minHeight: 44 }}>
+    <button type="button" onClick={masuk} className="btn">
       Masuk dengan Google
     </button>
   );

@@ -7,7 +7,7 @@ export default function BelumTerdaftarPage() {
         lalu masuk lagi.
       </p>
       <form action="/auth/keluar" method="post">
-        <button type="submit" style={{ font: "inherit", fontWeight: 700, padding: "12px 20px", borderRadius: 8, minHeight: 44 }}>Keluar</button>
+        <button type="submit" className="btn ghost">Keluar</button>
       </form>
     </main>
   );
