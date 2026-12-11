@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export const NAV = [
+// `also`: other paths that belong to the section (sign-in and "not registered" are part of Persuratan).
+export const NAV: { href: string; label: string; also?: string[] }[] = [
   { href: "/", label: "Beranda" },
   { href: "/tentang", label: "Tentang & Struktur" },
-  { href: "/persuratan", label: "Persuratan" },
+  { href: "/persuratan", label: "Persuratan", also: ["/masuk", "/belum-terdaftar"] },
   { href: "/berita", label: "Berita" },
 ];
+
+const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
 export function NavLinks() {
   return <NavList path={usePathname()} />;
@@ -19,7 +22,7 @@ export function NavList({ path }: { path: string | null }) {
   return (
     <nav aria-label="Menu utama" className="main-nav">
       {NAV.map((n) => {
-        const aktif = !!path && (n.href === "/" ? path === "/" : path === n.href || path.startsWith(`${n.href}/`));
+        const aktif = !!path && (n.href === "/" ? path === "/" : [n.href, ...(n.also ?? [])].some((h) => under(path, h)));
         return (
           <Link
             key={n.href}
