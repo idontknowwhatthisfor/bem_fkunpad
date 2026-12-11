@@ -14,8 +14,10 @@ export function SiteFooter() {
         </div>
         <div className="stack" style={{ flex: "1 1 160px", gap: 8, fontSize: 14 }}>
           <strong style={{ color: "var(--white)", fontSize: 12, letterSpacing: "0.08em" }}>TAUTAN</strong>
-          <Link href="/" style={{ color: "var(--mint)" }}>Beranda</Link>
+          <Link href="/tentang" style={{ color: "var(--mint)" }}>Tentang &amp; Struktur</Link>
+          <Link href="/berita" style={{ color: "var(--mint)" }}>Berita</Link>
           <Link href="/persuratan" style={{ color: "var(--mint)" }}>Persuratan</Link>
+          <Link href="/aspirasi" style={{ color: "var(--mint)" }}>Aspirasi</Link>
           <Link href="/persuratan#panduan" style={{ color: "var(--mint)" }}>Panduan &amp; kontak</Link>
         </div>
       </div>

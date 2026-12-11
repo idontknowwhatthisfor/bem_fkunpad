@@ -36,7 +36,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
 @media (max-width: 640px) { .container { padding: 0 16px; } }
 .stack { display: flex; flex-direction: column; }
-.row { display: flex; flex-wrap: wrap; align-items: center; }
+.row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; line-height: 19px; }
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
@@ -115,8 +115,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alert.error { background: var(--red-bg); border: 1px solid var(--red); color: var(--red); }
 .alert.ok { background: var(--mint); border: 1px solid var(--green); }
 
-.split { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.split { display: flex; flex-direction: row; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .split > .main { flex: 999 1 560px; min-width: 0; }
 .split > .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Header: the aspirasi button repeats in the page body, so it drops first on narrow screens. */
+.header-cta { white-space: nowrap; }
+@media (max-width: 960px) { .header-cta { display: none; } }
+.main-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; row-gap: 4px; margin-left: auto; font-size: 15px; font-weight: 600; }
+@media (max-width: 640px) { .main-nav { margin-left: 0; column-gap: 18px; font-size: 14px; } }

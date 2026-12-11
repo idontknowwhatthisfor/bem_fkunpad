@@ -26,9 +26,9 @@ export function presignPut(key: string, mime: string, size: number) {
   });
 }
 
-export function presignGet(key: string, disposition: string) {
+export function presignGet(key: string, disposition: string, expiresIn = 300) {
   return getSignedUrl(r2(), new GetObjectCommand({ Bucket: bucket(), Key: key, ResponseContentDisposition: disposition }), {
-    expiresIn: 300,
+    expiresIn,
   });
 }
 
