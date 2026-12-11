@@ -566,14 +566,24 @@ create policy tandai_dibaca on public.notifikasi for update to authenticated
 
 create policy baca on public.log_aktivitas for select to authenticated using (public.has_role('admin') or public.has_role('sak'));
 
--- Belt and braces on top of RLS: no direct writes to workflow tables or the log.
+-- Explicit Data API grants: the project does not auto-grant new tables, so every table
+-- the app reads is listed here. RLS then decides which rows. anon gets nothing.
+grant usage on schema public to authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant select on all tables in schema public to authenticated;
+grant insert, update, delete on
+  public.periode, public.organisasi, public.pengguna, public.pengguna_peran,
+  public.jenis_dokumen, public.jenis_surat, public.pengaturan, public.template
+  to authenticated;                                -- policies limit these to admin / SAK
+grant insert, update on public.kegiatan to authenticated;
+grant update (dibaca_at) on public.notifikasi to authenticated;
+
+-- Belt and braces in case the auto-grant setting is ever turned on:
+-- no direct writes to workflow tables or the log.
 revoke insert, update, delete on public.dokumen, public.versi_file, public.langkah_persetujuan, public.log_aktivitas
   from anon, authenticated;
 revoke insert, delete on public.notifikasi from anon, authenticated;
-revoke update on public.notifikasi from anon, authenticated;
-grant update (dibaca_at) on public.notifikasi to authenticated;
 revoke all on all tables in schema public from anon;
-grant select on public.pengguna_publik to authenticated;
 
 -- Helper functions are callable by signed-in users only.
 revoke execute on all functions in schema public from public, anon;
