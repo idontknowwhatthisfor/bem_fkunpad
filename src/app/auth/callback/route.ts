@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return NextResponse.redirect(`${origin}/masuk?error=auth`);
 
-  // Link to the pre-registered pengguna row; unknown emails are not on the allowlist.
+  // Link to the pre-registered pengguna row. Unknown campus emails become student accounts;
+  // any other unknown email is not on the allowlist.
   const { data: pengguna } = await supabase.rpc("tautkan_akun");
   if (!pengguna?.id) return NextResponse.redirect(`${origin}/belum-terdaftar`);
 

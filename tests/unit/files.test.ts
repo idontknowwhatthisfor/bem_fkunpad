@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BYTES, checkUpload, contentDisposition, dokumenKey, dokumenPrefix, isTahap, isUuid } from "@/lib/files";
+import { MAX_BYTES, checkUpload, contentDisposition, dokumenKey, dokumenPrefix, isSha256, isTahap, isUuid, pemilikSegmen } from "@/lib/files";
 import { safeNext } from "@/lib/safe-next";
 
 const PDF = "application/pdf";
@@ -25,11 +25,23 @@ describe("checkUpload", () => {
 });
 
 describe("keys and names", () => {
-  const ids = { periodeId: "p", organisasiId: "o", dokumenId: "d" };
+  const ids = { periodeId: "p", pemilik: "o", dokumenId: "d" };
   it("builds keys under the document prefix", () => {
     const key = dokumenKey({ ...ids, tahap: "draf", ext: "pdf", random: "r" });
     expect(key).toBe("dok/p/o/d/r-draf.pdf");
     expect(key.startsWith(dokumenPrefix(ids))).toBe(true);
+  });
+
+  it("files group and individual letters under their creator", () => {
+    expect(pemilikSegmen({ organisasi_id: "o", dibuat_oleh: "u" })).toBe("o");
+    expect(pemilikSegmen({ organisasi_id: null, dibuat_oleh: "u" })).toBe("u-u");
+  });
+
+  it("accepts only lowercase hex SHA-256", () => {
+    expect(isSha256("a".repeat(64))).toBe(true);
+    expect(isSha256("A".repeat(64))).toBe(false);
+    expect(isSha256("a".repeat(63))).toBe(false);
+    expect(isSha256(undefined)).toBe(false);
   });
 
   it("encodes non-ASCII file names safely", () => {

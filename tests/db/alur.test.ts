@@ -79,7 +79,7 @@ describe("surat peminjaman sarpras: alur lengkap", () => {
   it("saves a draft with a generated file name", async () => {
     const d = await simpan(U.pengaju, {
       jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan,
-      judul: "Peminjaman aula", tujuan: "Kepala SBRT", tanggal_pakai: hari(10, 6), gedung: " c6 ",
+      judul: "Peminjaman aula", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", tanggal_pakai: hari(10, 6), gedung: " c6 ",
     });
     id = d!.id;
     expect(d).toMatchObject({ status: "draf", nama_file: "[ORGA] Surat_Bakti Sosial", gedung: "C6", putaran: 0 });
@@ -141,7 +141,7 @@ describe("surat peminjaman sarpras: alur lengkap", () => {
 
 describe("tenggat dan rantai bersyarat", () => {
   it("rejects a sarpras letter later than H-7 and leaves the draft untouched", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan, judul: "Mendadak", tanggal_pakai: hari(3) }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan, judul: "Mendadak", tanggal_pakai: hari(3) }))!;
     await unggah(U.pengaju, d.id, "draf");
     await expect(ajukan(U.pengaju, d.id)).rejects.toThrow(/Paling lambat H-7/);
     expect((await dok(d.id))!.status).toBe("draf");
@@ -149,7 +149,7 @@ describe("tenggat dan rantai bersyarat", () => {
   });
 
   it("a non-sarpras letter skips the SBRT steps", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Undangan" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "UNDANGAN", judul: "Undangan" }))!;
     await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     expect((await langkah(d.id)).map((l) => l.peran)).toEqual(["sak", "sekjen", "pembina"]);
@@ -189,7 +189,7 @@ describe("tenggat dan rantai bersyarat", () => {
 
 describe("dikembalikan, ditolak, dibatalkan", () => {
   it("a returned document comes back as a new round, keeps its number and restarts the chain", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "PERMOHONAN", judul: "Permohonan dana" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "PERMOHONAN", judul: "Permohonan dana" }))!;
     await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     await unggah(U.sak, d.id, "dinomori");
@@ -215,7 +215,7 @@ describe("dikembalikan, ditolak, dibatalkan", () => {
   });
 
   it("a rejected document is final", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Ditolak" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "UNDANGAN", judul: "Ditolak" }))!;
     await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     expect((await aksi(U.sak, (await aktif(d.id))!.id, "tolak", "Bukan kewenangan BEM"))!.status).toBe("ditolak");
@@ -313,7 +313,7 @@ describe("template", () => {
 
 describe("antrean dan riwayat", () => {
   it("each signer sees only steps waiting on them; history follows visibility", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Antrean" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "UNDANGAN", judul: "Antrean" }))!;
     await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     const ids = async (who: string) =>
@@ -348,7 +348,7 @@ describe("hapus file", () => {
   const ada = async (versi: string) => (await db.query(`select 1 from versi_file where id = $1`, [versi])).rows.length > 0;
 
   it("the submitter deletes draft files and attachments only before review", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "PERMOHONAN", judul: "Hapus draf" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "PERMOHONAN", judul: "Hapus draf" }))!;
     const salah = await up(U.pengaju, d.id, "draf");
     const lamp = await up(U.pengaju, d.id, "lampiran", "RAB");
     await expect(hapus(U.pengajuB, salah.id)).rejects.toThrow(/tidak ditemukan/);
@@ -374,7 +374,7 @@ describe("hapus file", () => {
   });
 
   it("a signer deletes their own upload only while their step is active", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Hapus ttd" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "UNDANGAN", judul: "Hapus ttd" }))!;
     await up(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     const salah = await up(U.sak, d.id, "dinomori");
@@ -392,7 +392,7 @@ describe("hapus file", () => {
 
 describe("hapus bukti langkah eksternal", () => {
   it("the submitter deletes proof on their active external step, not after marking it done", async () => {
-    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan, judul: "Bukti", tanggal_pakai: hari(20, 3), gedung: "A" }))!;
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", tujuan: "Kepala SBRT", tujuan_jenis: "fakultas", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan, judul: "Bukti", tanggal_pakai: hari(20, 3), gedung: "A" }))!;
     await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     await unggah(U.sak, d.id, "dinomori");

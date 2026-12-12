@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { UNGGAH_LABEL, tanggal } from "@/lib/label";
+import { PENGAJU_LABEL, UNGGAH_LABEL, tanggal } from "@/lib/label";
 import type { JenisDokumen, JenisSurat } from "@/lib/persuratan";
 import { HapusFile } from "@/components/hapus-file";
 import { unggahDokumen } from "@/lib/upload-client";
@@ -12,21 +12,38 @@ import { PilihFile } from "@/components/pilih-file";
 export type Kegiatan = { id: string; organisasi_id: string; nama: string; mulai: string; selesai: string; tempat: string | null; didanai_siat: boolean; eksternal: boolean };
 export type TorOpsi = { id: string; judul: string; nomor: string | null; kegiatan_id: string | null; organisasi_id: string };
 export type FileAda = { id: string; versi: number; tahap: string; lampiran_jenis: string | null; nama_asli: string; created_at: string; bisaHapus: boolean };
+export type JenisPengaju = "organisasi" | "kelompok" | "perorangan";
+export type JenisTujuan = "internal_bem" | "fakultas" | "eksternal";
 export type Awal = {
-  id: string; jenis_kode: string; jenis_surat_kode: string | null; kegiatan_id: string | null; induk_id: string | null; organisasi_id: string;
+  id: string; jenis_kode: string; jenis_surat_kode: string | null; kegiatan_id: string | null; induk_id: string | null; organisasi_id: string | null;
+  jenis_pengaju: JenisPengaju; kelompok_nama: string | null; pembimbing_nama: string | null; tujuan_jenis: JenisTujuan | null; tujuan_organisasi_id: string | null;
   judul: string; tujuan: string | null; tanggal_pakai: string | null; gedung: string | null; jumlah: number | null; catatan_pengaju: string | null; status: string;
 };
 
 type Props = {
-  orgs: { id: string; singkatan: string; nama: string }[];
+  orgs: { id: string; singkatan: string; nama: string; pembina_id: string | null }[];
   jenis: JenisDokumen[];
   jenisSurat: JenisSurat[];
   kegiatan: Kegiatan[];
   tor: TorOpsi[];
   layananAwal: string;
+  pilihanPengaju: JenisPengaju[];
+  tujuanOrgs: { id: string; nama: string; singkatan: string }[];
+  saya: { nama: string; npm: string | null };
   awal: Awal | null;
   files: FileAda[];
 };
+
+const PENGAJU_DESC: Record<JenisPengaju, string> = {
+  organisasi: "Atas nama organisasi yang kamu wakili.",
+  kelompok: "Kelompok tutor atau Academic Club, ditandatangani ketua kelompok dan dokter pembimbing.",
+  perorangan: "Atas namamu sendiri, misalnya delegasi lomba. Ditandatangani kamu dan Ketua BEM.",
+};
+const TUJUAN_OPSI: { kode: JenisTujuan; nama: string; desc: string }[] = [
+  { kode: "internal_bem", nama: "Internal BEM", desc: "Bendahara Umum atau departemen BEM." },
+  { kode: "fakultas", nama: "Fakultas", desc: "Unit di FK Unpad, misalnya SBRT." },
+  { kode: "eksternal", nama: "Eksternal", desc: "Di luar fakultas. Menambah TTD Dekan." },
+];
 
 const LAYANAN = [
   { key: "TOR", label: "TOR baru" },
@@ -40,14 +57,20 @@ const ACCEPT = ".docx,.pdf,.png,.jpg,.jpeg";
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const selisihHari = (tgl: string) => Math.round((Date.parse(tgl) - Date.parse(hariIni())) / 86_400_000);
 
-export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananAwal, awal, files }: Props) {
+export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananAwal, pilihanPengaju, tujuanOrgs, saya, awal, files }: Props) {
   const router = useRouter();
   const [docId, setDocId] = useState<string | null>(awal?.id ?? null);
   const terkunci = !!docId;
   const revisi = awal?.status === "dikembalikan";
 
   const [layanan, setLayanan] = useState(layananAwal);
-  const [orgId, setOrgId] = useState(awal?.organisasi_id ?? orgs[0].id);
+  const [jenisPengaju, setJenisPengaju] = useState<JenisPengaju>(awal?.jenis_pengaju ?? pilihanPengaju[0]);
+  const isOrg = jenisPengaju === "organisasi";
+  const [orgId, setOrgId] = useState(awal?.organisasi_id ?? orgs[0]?.id ?? "");
+  const [kelompokNama, setKelompokNama] = useState(awal?.kelompok_nama ?? "");
+  const [pembimbingNama, setPembimbingNama] = useState(awal?.pembimbing_nama ?? "");
+  const [tujuanJenis, setTujuanJenis] = useState<JenisTujuan | "">(awal?.tujuan_jenis ?? "");
+  const [tujuanOrgId, setTujuanOrgId] = useState(awal?.tujuan_organisasi_id ?? "");
   const [kelompok, setKelompok] = useState(awal?.jenis_kode === "SURAT-SBK" ? "SURAT-SBK" : "SURAT-NONSBK");
   const [jenisSuratKode, setJenisSuratKode] = useState(awal?.jenis_surat_kode ?? "");
   const [kegiatanId, setKegiatanId] = useState(awal?.kegiatan_id ?? "");
@@ -73,9 +96,12 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
   const torOrg = tor.filter((t) => t.organisasi_id === orgId);
   const induk = torOrg.find((t) => t.id === indukId);
   const keg = kegiatan.find((k) => k.id === (layanan === "LPJ" ? induk?.kegiatan_id : kegiatanId));
-  const org = orgs.find((o) => o.id === orgId)!;
-  const namaKegiatan = kegiatanId === "baru" ? baru.nama : keg?.nama;
-  const namaFile = `[${org.singkatan}] ${LABEL_FILE[jenisKode]}_${namaKegiatan || judul || "Nama Kegiatan"}`;
+  const org = orgs.find((o) => o.id === orgId);
+  const namaKegiatan = isOrg ? (kegiatanId === "baru" ? baru.nama : keg?.nama) : undefined;
+  const pemilik = isOrg ? org?.singkatan : jenisPengaju === "kelompok" ? kelompokNama.trim() || "Nama Kelompok" : [saya.npm, saya.nama].filter(Boolean).join(" ");
+  const namaFile = `[${pemilik}] ${LABEL_FILE[jenisKode]}_${namaKegiatan || judul || (isOrg ? "Nama Kegiatan" : "Perihal")}`;
+  // SBK letters always go to the Dean's office.
+  const tujuanEfektif: JenisTujuan | "" = layanan !== "SURAT" ? "" : kelompok === "SURAT-SBK" ? "fakultas" : tujuanJenis;
   const fileAda = files.filter((f) => f.tahap === "draf");
   const lampiranAda = (n: string) => files.some((f) => f.tahap === "lampiran" && f.lampiran_jenis === n);
 
@@ -104,13 +130,17 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
     setError(null);
     setPesan(null);
     if (layanan === "SURAT" && !jenisSuratKode) return setError("Pilih jenis surat.");
+    if (kirim && layanan === "SURAT" && !tujuan.trim()) return setError("Isi tujuan surat.");
+    if (kirim && layanan === "SURAT" && !tujuanEfektif) return setError("Pilih kategori tujuan surat.");
+    if (kirim && tujuanEfektif === "internal_bem" && !tujuanOrgId) return setError("Pilih departemen BEM yang dituju.");
+    if (kirim && jenisPengaju === "kelompok" && (!kelompokNama.trim() || !pembimbingNama.trim())) return setError("Isi nama kelompok dan dokter pembimbing.");
     if (layanan === "LPJ" && !indukId) return setError("Pilih TOR terkait.");
     if (kegiatanId === "baru" && (!baru.nama.trim() || !baru.mulai || !baru.selesai)) return setError("Isi nama dan tanggal kegiatan baru.");
 
     try {
       setBusy("Menyimpan draf…");
-      let kId: string | null = layanan === "LPJ" ? induk?.kegiatan_id ?? null : kegiatanId || null;
-      if (kegiatanId === "baru") {
+      let kId: string | null = !isOrg ? null : layanan === "LPJ" ? induk?.kegiatan_id ?? null : kegiatanId || null;
+      if (isOrg && kegiatanId === "baru") {
         const k = await buatKegiatan({ organisasi_id: orgId, ...baru, selesai: baru.selesai || baru.mulai });
         if (!k.ok) return setError(k.error);
         kId = k.data.id;
@@ -125,12 +155,19 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
         induk_id: layanan === "LPJ" ? indukId : null,
         judul: judul.trim() || fallbackJudul.trim() || "Tanpa judul",
         tujuan: layanan === "SURAT" ? tujuan.trim() || null : null,
+        tujuan_jenis: tujuanEfektif || null,
+        tujuan_organisasi_id: tujuanEfektif === "internal_bem" ? tujuanOrgId || null : null,
+        kelompok_nama: jenisPengaju === "kelompok" ? kelompokNama.trim() || null : null,
+        pembimbing_nama: jenisPengaju === "kelompok" ? pembimbingNama.trim() || null : null,
         tanggal_pakai: layanan === "SURAT" && tanggalPakai ? tanggalPakai : null,
         gedung: layanan === "SURAT" && surat?.sarpras ? gedung : null,
         jumlah: layanan === "SERT" && jumlah ? Number(jumlah) : null,
         catatan_pengaju: catatan.trim() || null,
       };
-      if (!docId) data.organisasi_id = orgId;
+      if (!docId) {
+        data.jenis_pengaju = jenisPengaju;
+        if (isOrg) data.organisasi_id = orgId;
+      }
       const s = await simpanDokumen(docId, data);
       if (!s.ok) return setError(s.error);
       const id = s.data.id;
@@ -171,13 +208,30 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
     }
   }
 
-  const langkah = (j?.rantai ?? []).filter((r) => !r.kondisi || (r.kondisi === "sarpras" ? surat?.sarpras : r.kondisi === "kegiatan_eksternal" ? (kegiatanId === "baru" ? baru.eksternal : keg?.eksternal) : r.kondisi === "didanai_siat" ? (kegiatanId === "baru" ? baru.didanai_siat : keg?.didanai_siat) : true));
+  // Preview of _rantai_dokumen in SQL: every condition of a step must hold.
+  const kegBaru = isOrg && kegiatanId === "baru";
+  const kondisiOk = (k: string): boolean => {
+    switch (k) {
+      case "sarpras": return !!surat?.sarpras;
+      case "kegiatan_eksternal": return !!(kegBaru ? baru.eksternal : isOrg && keg?.eksternal);
+      case "didanai_siat": return !!(kegBaru ? baru.didanai_siat : isOrg && keg?.didanai_siat);
+      case "pengaju_organisasi": return isOrg;
+      case "pengaju_kelompok": return jenisPengaju === "kelompok";
+      case "pengaju_perorangan": return jenisPengaju === "perorangan";
+      case "punya_pembina": return isOrg && !!org?.pembina_id;
+      case "tujuan_internal_bem": return tujuanEfektif === "internal_bem";
+      case "tujuan_fakultas": return tujuanEfektif === "fakultas";
+      case "tujuan_eksternal": return tujuanEfektif === "eksternal";
+      default: return true;
+    }
+  };
+  const langkah = (j?.rantai ?? []).filter((r) => (r.kondisi === undefined ? [] : Array.isArray(r.kondisi) ? r.kondisi : [r.kondisi]).every(kondisiOk));
 
   return (
     <div className="stack" style={{ gap: 28 }}>
       <div role="tablist" aria-label="Jenis layanan" className="chip-tabs" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 16 }}>
         {LAYANAN.map((l) => (
-          <button key={l.key} type="button" role="tab" className="chip" aria-selected={layanan === l.key} disabled={terkunci && layanan !== l.key} onClick={() => setLayanan(l.key)}>
+          <button key={l.key} type="button" role="tab" className="chip" aria-selected={layanan === l.key} disabled={(terkunci || !isOrg) && layanan !== l.key} onClick={() => setLayanan(l.key)}>
             {l.label}
           </button>
         ))}
@@ -189,10 +243,33 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
         <form className="main card stack" style={{ gap: 24, padding: 32 }} onSubmit={(e) => { e.preventDefault(); simpan(true); }}>
           <h2 className="h3">{LAYANAN.find((l) => l.key === layanan)?.label === "Surat" ? "Pengajuan surat" : LAYANAN.find((l) => l.key === layanan)?.label}</h2>
 
-          <div className="form-grid">
+          {pilihanPengaju.length > 1 && (
+            <fieldset style={{ margin: 0, padding: 0, border: "none" }} className="stack">
+              <legend className="field" style={{ paddingBottom: 6 }}>Mengajukan sebagai</legend>
+              <div className="form-grid" style={{ gap: 12 }}>
+                {pilihanPengaju.map((p) => (
+                  <label key={p} className="radio-card">
+                    <input type="radio" name="jenis_pengaju" checked={jenisPengaju === p} disabled={terkunci && jenisPengaju !== p}
+                      onChange={() => { setJenisPengaju(p); if (p !== "organisasi") setLayanan("SURAT"); }} />
+                    <span className="stack" style={{ gap: 2 }}><strong>{PENGAJU_LABEL[p]}</strong><span className="small muted">{PENGAJU_DESC[p]}</span></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {jenisPengaju === "kelompok" && (
+            <div className="form-grid">
+              <label className="field">Nama kelompok<input value={kelompokNama} onChange={(e) => setKelompokNama(e.target.value)} placeholder="Contoh: Tutor 8 Cardiovascular System" required /></label>
+              <label className="field">Dokter pembimbing<input value={pembimbingNama} onChange={(e) => setPembimbingNama(e.target.value)} placeholder="Nama lengkap dan gelar" required />
+                <span className="hint">Ikut menandatangani setelah surat dinomori.</span></label>
+            </div>
+          )}
+
+          {isOrg && <div className="form-grid">
             <label className="field">
               Organisasi
-              {orgs.length === 1 || terkunci ? <input readOnly value={org.nama} /> : (
+              {orgs.length === 1 || terkunci ? <input readOnly value={org?.nama ?? ""} /> : (
                 <select value={orgId} onChange={(e) => { setOrgId(e.target.value); setKegiatanId(""); setIndukId(""); }}>
                   {orgs.map((o) => <option key={o.id} value={o.id}>{o.nama}</option>)}
                 </select>
@@ -217,9 +294,9 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
                 </select>
               </label>
             )}
-          </div>
+          </div>}
 
-          {kegiatanId === "baru" && layanan !== "LPJ" && (
+          {isOrg && kegiatanId === "baru" && layanan !== "LPJ" && (
             <fieldset className="card stack" style={{ gap: 16, margin: 0, background: "var(--paper)" }}>
               <legend className="eyebrow green" style={{ padding: "0 6px" }}>Kegiatan baru</legend>
               <label className="field">Nama kegiatan<input value={baru.nama} onChange={(e) => setBaru({ ...baru, nama: e.target.value })} required /></label>
@@ -261,7 +338,31 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
                 <label className="field">Tanggal dipakai / kegiatan<input type="date" value={tanggalPakai} onChange={(e) => setTanggalPakai(e.target.value)} required={!!surat?.sarpras} /></label>
               </div>
               {surat?.sarpras && <label className="field">Gedung<input value={gedung} onChange={(e) => setGedung(e.target.value)} placeholder="Contoh: C2" /></label>}
-              <label className="field">Tujuan surat<input value={tujuan} onChange={(e) => setTujuan(e.target.value)} placeholder="Contoh: Kepala SBRT FK Unpad" /></label>
+              {kelompok === "SURAT-NONSBK" ? (
+                <fieldset style={{ margin: 0, padding: 0, border: "none" }} className="stack">
+                  <legend className="field" style={{ paddingBottom: 6 }}>Surat ditujukan ke</legend>
+                  <div className="form-grid" style={{ gap: 12 }}>
+                    {TUJUAN_OPSI.map((t) => (
+                      <label key={t.kode} className="radio-card">
+                        <input type="radio" name="tujuan_jenis" checked={tujuanJenis === t.kode} onChange={() => setTujuanJenis(t.kode)} />
+                        <span className="stack" style={{ gap: 2 }}><strong>{t.nama}</strong><span className="small muted">{t.desc}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : <p className="small muted">Surat SBK ditujukan ke Dekan atau Wakil Dekan dan diserahkan lewat SBK.</p>}
+              {tujuanEfektif === "internal_bem" && (
+                <label className="field">
+                  Departemen BEM yang dituju
+                  <select value={tujuanOrgId} onChange={(e) => setTujuanOrgId(e.target.value)} required>
+                    <option value="">Pilih departemen</option>
+                    {tujuanOrgs.map((o) => <option key={o.id} value={o.id}>{o.nama}</option>)}
+                  </select>
+                  <span className="hint">Departemen ini menerima surat setelah ditandatangani Ketua BEM.</span>
+                </label>
+              )}
+              <label className="field">Tujuan surat<input value={tujuan} onChange={(e) => setTujuan(e.target.value)} placeholder={tujuanEfektif === "internal_bem" ? "Contoh: Departemen Prestasi BEM Kema FK Unpad" : tujuanEfektif === "eksternal" ? "Contoh: dr. Nama, Sp.JP(K)" : "Contoh: Wakil Dekan Bidang Kemahasiswaan"} required />
+                <span className="hint">Nama jabatan atau orang yang tertulis di surat.</span></label>
             </>
           )}
 
@@ -270,7 +371,7 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
           )}
 
           <label className="field">
-            Judul / perihal<span className="hint">Kosongkan untuk memakai nama kegiatan.</span>
+            Judul / perihal{isOrg && <span className="hint">Kosongkan untuk memakai nama kegiatan.</span>}
             <input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder={namaKegiatan || "Contoh: Peminjaman Aula C2"} />
           </label>
 
@@ -339,7 +440,7 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
               {langkah.map((l, i) => (
                 <li key={`${l.label}-${i}`} className="row" style={{ gap: 12, alignItems: "flex-start", flexWrap: "nowrap", paddingBottom: 12 }}>
                   <span style={{ flex: "0 0 28px", height: 28, borderRadius: 14, background: "var(--mint)", color: "var(--green)", fontWeight: 800, fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
-                  <span className="stack" style={{ gap: 2, paddingTop: 3 }}><strong>{l.label}</strong><span className="small muted">{l.eksternal ? "Kamu kerjakan di luar website, lalu tandai di sini." : l.tahap_unggah ? `Mengunggah ${UNGGAH_LABEL[l.tahap_unggah]}.` : "Memeriksa dan menyetujui."}</span></span>
+                  <span className="stack" style={{ gap: 2, paddingTop: 3 }}><strong>{l.label}</strong><span className="small muted">{l.bukti ? "Minta tanda tangan pada file yang sudah dinomori, lalu unggah hasilnya di sini." : l.eksternal ? "Kamu kerjakan di luar website, lalu tandai di sini." : l.peran === "penerima" ? "Departemen tujuan menandai surat diterima." : l.tahap_unggah ? `Mengunggah ${UNGGAH_LABEL[l.tahap_unggah]}.` : "Memeriksa dan menyetujui."}</span></span>
                 </li>
               ))}
             </ol>

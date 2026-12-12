@@ -4,20 +4,24 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { bisaDibuka } from "@/lib/editor";
-import { AKSI_LABEL, PERAN_LABEL, TAHAP_LABEL, UNGGAH_LABEL, tanggal, waktu, type StatusDokumen } from "@/lib/label";
+import { AKSI_LABEL, PENGAJU_LABEL, PERAN_LABEL, TAHAP_LABEL, TUJUAN_LABEL, UNGGAH_LABEL, tanggal, waktu, type StatusDokumen } from "@/lib/label";
 import { getMe } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
-import { AksiLangkah, Batalkan, TandaiEksternal } from "./aksi";
+import { AksiLangkah, Batalkan, KoreksiKlasifikasi, TandaiEksternal } from "./aksi";
 
 type Dok = {
   id: string; judul: string; nomor: string | null; status: StatusDokumen; putaran: number; nama_file: string | null; tujuan: string | null;
   tanggal_pakai: string | null; gedung: string | null; jumlah: number | null; catatan_pengaju: string | null; diajukan_at: string | null;
-  tenggat: string | null; terlambat: boolean; selesai_at: string | null; dibatalkan_alasan: string | null; organisasi_id: string;
+  tenggat: string | null; terlambat: boolean; selesai_at: string | null; dibatalkan_alasan: string | null; organisasi_id: string | null;
+  jenis_kode: string; jenis_surat_kode: string | null; dibuat_oleh: string | null; jenis_pengaju: string; pengaju_nama: string | null;
+  kelompok_nama: string | null; pembimbing_nama: string | null; tujuan_jenis: string | null; tujuan_organisasi_id: string | null;
+  tujuan_org: { nama: string } | null;
   organisasi: { singkatan: string; nama: string; pembina_id: string | null } | null;
   kegiatan: { nama: string; mulai: string; selesai: string; tempat: string | null } | null;
   jenis: { nama: string } | null; jenis_surat: { nama: string } | null; induk: { id: string; judul: string; nomor: string | null } | null;
 };
-type Langkah = { id: string; putaran: number; urutan: number; peran: string; label: string; eksternal: boolean; tahap_unggah: string | null; status: string; pelaku_id: string | null; catatan: string | null; aktif_sejak: string | null; selesai_at: string | null; butuh_nomor: boolean };
+type Langkah = { id: string; putaran: number; urutan: number; peran: string; label: string; eksternal: boolean; tahap_unggah: string | null; status: string; pelaku_id: string | null; catatan: string | null; aktif_sejak: string | null; selesai_at: string | null; butuh_nomor: boolean; butuh_bukti: boolean };
+type Duplikat = { dokumen_id: string; judul: string; nomor: string | null; status: StatusDokumen; pengaju: string | null; nama_asli: string };
 type Versi = { id: string; versi: number; tahap: string; lampiran_jenis: string | null; nama_asli: string; diunggah_oleh: string | null; created_at: string; catatan: string | null };
 type Riwayat = { waktu: string; aksi: string; detail: Record<string, unknown>; pelaku: string | null };
 
@@ -51,17 +55,20 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const { data } = await supabase
     .from("dokumen")
     .select(`id, judul, nomor, status, putaran, nama_file, tujuan, tanggal_pakai, gedung, jumlah, catatan_pengaju, diajukan_at, tenggat, terlambat, selesai_at, dibatalkan_alasan, organisasi_id,
-      organisasi:organisasi_id(singkatan, nama, pembina_id), kegiatan:kegiatan_id(nama, mulai, selesai, tempat), jenis:jenis_kode(nama), jenis_surat:jenis_surat_kode(nama), induk:induk_id(id, judul, nomor)`)
+      jenis_kode, jenis_surat_kode, dibuat_oleh, jenis_pengaju, pengaju_nama, kelompok_nama, pembimbing_nama, tujuan_jenis, tujuan_organisasi_id,
+      organisasi:organisasi_id(singkatan, nama, pembina_id), tujuan_org:tujuan_organisasi_id(nama), kegiatan:kegiatan_id(nama, mulai, selesai, tempat), jenis:jenis_kode(nama), jenis_surat:jenis_surat_kode(nama), induk:induk_id(id, judul, nomor)`)
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const d = data as unknown as Dok;
 
-  const [{ data: l }, { data: v }, { data: r }] = await Promise.all([
-    supabase.from("langkah_persetujuan").select("id, putaran, urutan, peran, label, eksternal, tahap_unggah, status, pelaku_id, catatan, aktif_sejak, selesai_at, butuh_nomor").eq("dokumen_id", id).order("putaran").order("urutan"),
+  const [{ data: l }, { data: v }, { data: r }, { data: dup }] = await Promise.all([
+    supabase.from("langkah_persetujuan").select("id, putaran, urutan, peran, label, eksternal, tahap_unggah, status, pelaku_id, catatan, aktif_sejak, selesai_at, butuh_nomor, butuh_bukti").eq("dokumen_id", id).order("putaran").order("urutan"),
     supabase.from("versi_file").select("id, versi, tahap, lampiran_jenis, nama_asli, diunggah_oleh, created_at, catatan").eq("dokumen_id", id).order("versi", { ascending: false }),
     supabase.rpc("riwayat_dokumen", { p_dokumen: id }),
+    supabase.rpc("cek_duplikat", { p_dokumen: id }),
   ]);
+  const duplikat = (dup ?? []) as Duplikat[];
   const langkah = (l ?? []) as Langkah[];
   const versi = (v ?? []) as Versi[];
   const riwayat = (r ?? []) as Riwayat[];
@@ -70,11 +77,23 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const { data: orang } = orangIds.length ? await supabase.from("pengguna_publik").select("id, nama").in("id", orangIds) : { data: [] };
   const nama = new Map((orang ?? []).map((o) => [o.id as string, o.nama as string]));
 
-  const isPengaju = me.orgs.some((o) => o.id === d.organisasi_id);
+  const isPengaju = d.organisasi_id ? me.orgs.some((o) => o.id === d.organisasi_id) : d.dibuat_oleh === me.id;
   const sekarang = langkah.filter((x) => x.putaran === d.putaran);
   const sebelumnya = langkah.filter((x) => x.putaran < d.putaran);
   const aktif = sekarang.find((x) => x.status === "aktif");
-  const bisaAksi = !!aktif && !aktif.eksternal && aktif.peran !== "pengaju" && me.roles.has(aktif.peran) && (aktif.peran !== "pembina" || d.organisasi?.pembina_id === me.id);
+  // Mirrors _boleh_langkah: the receiving department acts through its organisation account.
+  const pegang = (x: Langkah) =>
+    x.peran === "penerima" ? me.orgs.some((o) => o.id === d.tujuan_organisasi_id)
+    : x.peran === "pembina" ? me.roles.has("pembina") && d.organisasi?.pembina_id === me.id
+    : me.roles.has(x.peran);
+  const bisaAksi = !!aktif && !aktif.eksternal && aktif.peran !== "pengaju" && pegang(aktif);
+  const bisaKoreksi = !!aktif && aktif.peran === "sak" && aktif.urutan === 1 && me.roles.has("sak") && d.jenis_kode.startsWith("SURAT-");
+  const koreksiData = bisaKoreksi
+    ? await Promise.all([
+        supabase.from("jenis_surat").select("kode, jenis_dokumen_kode, nama").eq("aktif", true).in("jenis_dokumen_kode", ["SURAT-SBK", "SURAT-NONSBK"]).order("nama"),
+        supabase.from("organisasi").select("id, nama").in("jenis", ["kema", "seksi"]).order("nama"),
+      ]).then(([s, o]) => ({ jenisSurat: s.data ?? [], tujuanOrgs: o.data ?? [] }))
+    : null;
   const bisaTandai = !!aktif && aktif.eksternal && (aktif.peran === "pengaju" ? isPengaju : me.roles.has(aktif.peran));
   const fileTahap = aktif?.tahap_unggah && aktif.aktif_sejak
     ? versi.filter((x) => x.tahap === aktif.tahap_unggah && x.created_at >= aktif.aktif_sejak!)
@@ -95,11 +114,12 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
 
   const meta = [
     ["NOMOR", d.nomor ?? "Belum dinomori"],
-    ["ORGANISASI", d.organisasi?.nama ?? "–"],
+    d.organisasi ? ["ORGANISASI", d.organisasi.nama] : ["PENGAJU", `${d.pengaju_nama ?? "–"} · ${PENGAJU_LABEL[d.jenis_pengaju] ?? d.jenis_pengaju}`],
+    d.pembimbing_nama && ["DOKTER PEMBIMBING", d.pembimbing_nama],
     d.kegiatan && ["KEGIATAN", `${d.kegiatan.nama} · ${tanggal(d.kegiatan.mulai)}`],
     d.jenis_surat && ["JENIS SURAT", d.jenis_surat.nama],
     d.tanggal_pakai && ["TANGGAL DIPAKAI", `${tanggal(d.tanggal_pakai)}${d.gedung ? ` · Gedung ${d.gedung}` : ""}`],
-    d.tujuan && ["TUJUAN", d.tujuan],
+    (d.tujuan || d.tujuan_jenis) && ["TUJUAN", [d.tujuan_jenis && TUJUAN_LABEL[d.tujuan_jenis], d.tujuan_org?.nama, d.tujuan].filter(Boolean).join(" · ")],
     d.jumlah && ["JUMLAH SERTIFIKAT", String(d.jumlah)],
     d.induk && ["TOR TERKAIT", `${d.induk.judul}${d.induk.nomor ? ` · ${d.induk.nomor}` : ""}`],
     ["DIAJUKAN", d.diajukan_at ? `${tanggal(d.diajukan_at)}${d.terlambat ? " · terlambat" : ""}` : "Belum"],
@@ -131,6 +151,16 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
         <p className="alert error" role="alert"><span><strong>{d.status === "ditolak" ? "Ditolak" : "Dikembalikan"} pada langkah {kembali.label}</strong> oleh {nama.get(kembali.pelaku_id ?? "") ?? PERAN_LABEL[kembali.peran]}: {kembali.catatan}</span></p>
       )}
       {peringatan.length > 0 && !final && peringatan.map((p) => <p key={p} className="alert warn">{p}</p>)}
+      {duplikat.length > 0 && (
+        <div className="alert warn" role="status">
+          <span><strong>File yang sama juga diajukan dengan dokumen lain.</strong> Periksa apakah ini pengajuan ganda atau surat yang sudah bernomor.</span>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            {duplikat.map((x) => (
+              <li key={x.dokumen_id}><Link href={`/persuratan/dokumen/${x.dokumen_id}`}>{x.judul}</Link> · {x.pengaju ?? "–"} · {x.nomor ?? "belum dinomori"} · {x.status} ({x.nama_asli})</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <dl className="card" style={{ margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "18px 24px" }}>
         {meta.map(([k, val]) => (
@@ -172,7 +202,11 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
                     {x.id === aktif?.id && bisaAksi && (
                       <AksiLangkah dokumenId={d.id} langkahId={x.id} tahapUnggah={x.tahap_unggah} tahapLabel={x.tahap_unggah ? UNGGAH_LABEL[x.tahap_unggah] : null} butuhNomor={x.butuh_nomor && !d.nomor} fileSudah={fileTahap} terbaru={terbaru} />
                     )}
-                    {x.id === aktif?.id && bisaTandai && <TandaiEksternal dokumenId={d.id} langkahId={x.id} bolehBukti={x.peran === "pengaju"} buktiSudah={buktiTahap} />}
+                    {x.id === aktif?.id && bisaKoreksi && koreksiData && (
+                      <KoreksiKlasifikasi dokumenId={d.id} jenisSurat={koreksiData.jenisSurat} tujuanOrgs={koreksiData.tujuanOrgs}
+                        awal={{ jenis_surat_kode: d.jenis_surat_kode ?? "", tujuan_jenis: d.tujuan_jenis ?? "", tujuan_organisasi_id: d.tujuan_organisasi_id ?? "", tujuan: d.tujuan ?? "" }} />
+                    )}
+                    {x.id === aktif?.id && bisaTandai && <TandaiEksternal dokumenId={d.id} langkahId={x.id} bolehBukti={x.peran === "pengaju"} wajibBukti={x.butuh_bukti} buktiSudah={buktiTahap} />}
                   </div>
                 </li>
               );

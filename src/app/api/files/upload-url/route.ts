@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { checkUpload, dokumenKey, isTahap, isUuid } from "@/lib/files";
+import { checkUpload, dokumenKey, isTahap, isUuid, pemilikSegmen } from "@/lib/files";
 import { presignPut } from "@/lib/r2";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   // RLS: a row comes back only if the caller may see this document.
   const { data: dok } = await supabase
     .from("dokumen")
-    .select("id, periode_id, organisasi_id")
+    .select("id, periode_id, organisasi_id, dibuat_oleh")
     .eq("id", body.dokumenId)
     .maybeSingle();
   if (!dok) return NextResponse.json({ error: "Dokumen tidak ditemukan." }, { status: 404 });
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   const key = dokumenKey({
     periodeId: dok.periode_id,
-    organisasiId: dok.organisasi_id,
+    pemilik: pemilikSegmen(dok),
     dokumenId: dok.id,
     tahap: body.tahap,
     ext: check.ext,

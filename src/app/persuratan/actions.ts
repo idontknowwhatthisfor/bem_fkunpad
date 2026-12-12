@@ -62,6 +62,14 @@ export async function tandaiEksternal(langkahId: string, catatan: string): Promi
   return { ok: true, data: undefined };
 }
 
+export async function koreksiKlasifikasi(id: string, data: { jenis_surat_kode: string; tujuan_jenis: string; tujuan_organisasi_id: string | null; tujuan: string }, catatan: string): Promise<Hasil> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("koreksi_klasifikasi", { p_dokumen: id, p_data: data, p_catatan: catatan.trim() || null });
+  if (error) return gagal(error, "Gagal menyimpan koreksi.");
+  refresh();
+  return { ok: true, data: undefined };
+}
+
 export async function batalkanDokumen(id: string, alasan: string): Promise<Hasil> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("batalkan_dokumen", { p_dokumen: id, p_alasan: alasan });

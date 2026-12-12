@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { HapusFile } from "@/components/hapus-file";
 import { tahapUtama } from "@/lib/editor";
 import { unggahDokumen } from "@/lib/upload-client";
-import { aksiLangkah, batalkanDokumen, tandaiEksternal } from "../../actions";
+import { aksiLangkah, batalkanDokumen, koreksiKlasifikasi, tandaiEksternal } from "../../actions";
 import { PilihFile } from "@/components/pilih-file";
 
 const ACCEPT = ".docx,.pdf,.png,.jpg,.jpeg";
@@ -131,7 +131,7 @@ export function AksiLangkah(props: {
   );
 }
 
-export function TandaiEksternal({ dokumenId, langkahId, bolehBukti, buktiSudah }: { dokumenId: string; langkahId: string; bolehBukti: boolean; buktiSudah: FileSudah[] }) {
+export function TandaiEksternal({ dokumenId, langkahId, bolehBukti, wajibBukti, buktiSudah }: { dokumenId: string; langkahId: string; bolehBukti: boolean; wajibBukti: boolean; buktiSudah: FileSudah[] }) {
   const router = useRouter();
   const [catatan, setCatatan] = useState("");
   const [busy, setBusy] = useState(false);
@@ -147,10 +147,86 @@ export function TandaiEksternal({ dokumenId, langkahId, bolehBukti, buktiSudah }
   return (
     <div className="card stack" style={{ gap: 12, marginTop: 8, background: "var(--paper)" }}>
       {buktiSudah.length > 0 && <DaftarFile dokumenId={dokumenId} files={buktiSudah} />}
-      {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label="Bukti (opsional)" onDone={() => router.refresh()} />}
+      {wajibBukti && buktiSudah.length === 0 && <p className="small muted">Unduh file yang sudah dinomori, minta tanda tangan, lalu unggah hasilnya di sini.</p>}
+      {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label={wajibBukti ? "File yang sudah ditandatangani (wajib)" : "Bukti (opsional)"} onDone={() => router.refresh()} />}
       <label className="field">Catatan <span className="hint">Opsional, misalnya kepada siapa diserahkan.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
       {error && <p className="alert error" role="alert">{error}</p>}
-      <button type="button" className="btn" aria-busy={busy} disabled={busy} onClick={tandai} style={{ alignSelf: "flex-start" }}>Tandai sudah dilakukan</button>
+      <button type="button" className="btn" aria-busy={busy} disabled={busy || (wajibBukti && buktiSudah.length === 0)} onClick={tandai} style={{ alignSelf: "flex-start" }}>Tandai sudah dilakukan</button>
+    </div>
+  );
+}
+
+const TUJUAN = [
+  { kode: "internal_bem", nama: "Internal BEM" },
+  { kode: "fakultas", nama: "Fakultas" },
+  { kode: "eksternal", nama: "Eksternal" },
+];
+
+/** SAK: fix a letter's type or recipient while checking it; the steps still waiting are rebuilt. */
+export function KoreksiKlasifikasi({ dokumenId, jenisSurat, tujuanOrgs, awal }: {
+  dokumenId: string;
+  jenisSurat: { kode: string; jenis_dokumen_kode: string; nama: string }[];
+  tujuanOrgs: { id: string; nama: string }[];
+  awal: { jenis_surat_kode: string; tujuan_jenis: string; tujuan_organisasi_id: string; tujuan: string };
+}) {
+  const router = useRouter();
+  const [buka, setBuka] = useState(false);
+  const [f, setF] = useState(awal);
+  const [catatan, setCatatan] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!buka) return <button type="button" className="btn ghost" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => setBuka(true)}>Koreksi jenis atau tujuan surat</button>;
+
+  const sbk = jenisSurat.find((s) => s.kode === f.jenis_surat_kode)?.jenis_dokumen_kode === "SURAT-SBK";
+  const tujuanJenis = sbk ? "fakultas" : f.tujuan_jenis;
+  async function simpan() {
+    setBusy(true);
+    setError(null);
+    const r = await koreksiKlasifikasi(dokumenId, {
+      jenis_surat_kode: f.jenis_surat_kode, tujuan_jenis: tujuanJenis,
+      tujuan_organisasi_id: tujuanJenis === "internal_bem" ? f.tujuan_organisasi_id || null : null, tujuan: f.tujuan,
+    }, catatan);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setBuka(false);
+    setCatatan("");
+    router.refresh();
+  }
+  return (
+    <div className="card stack" style={{ gap: 12, marginTop: 8, background: "var(--paper)" }}>
+      <span className="eyebrow green">Koreksi klasifikasi</span>
+      <p className="small muted">Pakai ini jika isi surat tidak sesuai jenis atau tujuan yang dipilih pengaju. Langkah berikutnya disusun ulang dan pengaju diberi tahu.</p>
+      <label className="field">Jenis surat
+        <select value={f.jenis_surat_kode} onChange={(e) => setF({ ...f, jenis_surat_kode: e.target.value })}>
+          {["SURAT-SBK", "SURAT-NONSBK"].map((k) => (
+            <optgroup key={k} label={k === "SURAT-SBK" ? "Surat SBK" : "Surat Non-SBK"}>
+              {jenisSurat.filter((s) => s.jenis_dokumen_kode === k).map((s) => <option key={s.kode} value={s.kode}>{s.nama}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label className="field">Kategori tujuan
+        <select value={tujuanJenis} disabled={sbk} onChange={(e) => setF({ ...f, tujuan_jenis: e.target.value })}>
+          <option value="">Pilih kategori</option>
+          {TUJUAN.map((t) => <option key={t.kode} value={t.kode}>{t.nama}</option>)}
+        </select>
+        {sbk && <span className="hint">Surat SBK selalu ke fakultas.</span>}
+      </label>
+      {tujuanJenis === "internal_bem" && (
+        <label className="field">Departemen BEM
+          <select value={f.tujuan_organisasi_id} onChange={(e) => setF({ ...f, tujuan_organisasi_id: e.target.value })}>
+            <option value="">Pilih departemen</option>
+            {tujuanOrgs.map((o) => <option key={o.id} value={o.id}>{o.nama}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="field">Tujuan surat<input value={f.tujuan} onChange={(e) => setF({ ...f, tujuan: e.target.value })} /></label>
+      <label className="field">Alasan koreksi<span className="hint">Dikirim ke pengaju.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
+      {error && <p className="alert error" role="alert">{error}</p>}
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn" aria-busy={busy} disabled={busy || !catatan.trim() || !tujuanJenis} onClick={simpan}>Simpan koreksi</button>
+        <button type="button" className="btn ghost" onClick={() => { setBuka(false); setF(awal); }}>Batal</button>
+      </div>
     </div>
   );
 }

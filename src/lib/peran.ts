@@ -1,10 +1,11 @@
 // Role helpers shared by the admin screens (pure: unit-tested).
 
-export const PERAN = ["pengaju", "sak", "sekjen", "ketua_bem", "pembina", "sbk", "sbrt", "admin", "editor", "advokasi"] as const;
+export const PERAN = ["pengaju", "mahasiswa", "sak", "sekjen", "ketua_bem", "pembina", "sbk", "sbrt", "admin", "editor", "advokasi"] as const;
 export type Peran = (typeof PERAN)[number];
 
 export const PERAN_INFO: Record<Peran, string> = {
   pengaju: "Akun organisasi: mengajukan dokumen",
+  mahasiswa: "Mahasiswa: mengajukan surat perorangan atau kelompok tutor (otomatis untuk email kampus)",
   sak: "Memeriksa dan menomori dokumen",
   sekjen: "Memproses TTD Ketua BEM",
   ketua_bem: "Ketua BEM",

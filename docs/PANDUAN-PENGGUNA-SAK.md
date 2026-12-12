@@ -4,7 +4,7 @@ Versi 12 Desember 2026. Panduan umum situs ada di [PANDUAN.md](PANDUAN.md).
 
 ## Sekilas
 
-Situs tidak punya pendaftaran mandiri. Hanya email yang sudah ditambahkan di **Kelola situs → Pengguna & peran** yang bisa masuk ke Persuratan dan Kelola situs. Saat orang itu masuk dengan Google memakai email tersebut, akunnya tersambung otomatis. Email lain akan melihat halaman **Akun belum terdaftar**.
+Hanya email yang sudah ditambahkan di **Kelola situs → Pengguna & peran** yang bisa masuk ke Persuratan dan Kelola situs. Saat orang itu masuk dengan Google memakai email tersebut, akunnya tersambung otomatis. Pengecualiannya email kampus (@mail.unpad.ac.id dan @unpad.ac.id): yang belum terdaftar otomatis mendapat akun dengan peran **Mahasiswa** saat pertama masuk. Email lain akan melihat halaman **Akun belum terdaftar**. Akun yang dinonaktifkan tidak dibuat ulang.
 
 **Yang kamu perlukan:** akunmu harus punya peran **Admin** selain **SAK**. Peran SAK saja hanya untuk memeriksa dan menomori dokumen; halaman Pengguna & peran dan Organisasi hanya bisa diubah admin. Jika menu **Kelola situs** tidak muncul, minta pengelola teknis situs menambahkan peran Admin ke akunmu.
 
@@ -13,6 +13,7 @@ Situs tidak punya pendaftaran mandiri. Hanya email yang sudah ditambahkan di **K
 | Peran | Untuk siapa | Catatan |
 | --- | --- | --- |
 | Pengaju | Akun organisasi (Sekretaris) yang mengajukan dokumen | Wajib pilih organisasinya |
+| Mahasiswa | Mengajukan surat perorangan atau kelompok tutor / Academic Club | Diberikan otomatis untuk email kampus; tidak perlu ditambahkan manual |
 | SAK | Memeriksa dan menomori dokumen | |
 | Sekjen BEM | Memproses TTD Ketua BEM | |
 | Ketua BEM | Ketua BEM | |
@@ -24,6 +25,8 @@ Situs tidak punya pendaftaran mandiri. Hanya email yang sudah ditambahkan di **K
 | Admin | Mengelola pengguna, peran, dan organisasi | Admin juga bisa semua tugas Editor dan Advokasi |
 
 Satu akun boleh punya beberapa peran, misalnya SAK yang juga Admin.
+
+**Departemen BEM** didaftarkan sebagai organisasi berjenis *Seksi / divisi* dengan induk BEM, dan diberi akun pengaju. Akun itu menerima surat internal yang ditujukan ke departemennya. Organisasi tanpa pembina (seperti departemen BEM) melewati langkah TTD Pembina.
 
 ## Menambah pengguna baru
 

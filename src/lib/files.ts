@@ -34,14 +34,21 @@ export function checkUpload(nama: unknown, mime: unknown, ukuran: unknown): Uplo
   return { ok: true, ext: ext as Ext, mime: expected };
 }
 
-/** dok/{periode}/{organisasi}/{dokumen}/{random}-{tahap}.{ext} — prefix is re-checked in SQL. */
-export function dokumenKey(p: { periodeId: string; organisasiId: string; dokumenId: string; tahap: Tahap; ext: Ext; random: string }): string {
-  return `dok/${p.periodeId}/${p.organisasiId}/${p.dokumenId}/${p.random}-${p.tahap}.${p.ext}`;
+/** Owner folder of a document: its organisation, or `u-<creator>` for group and individual letters (mirrors _prefix_dokumen in SQL). */
+export const pemilikSegmen = (d: { organisasi_id: string | null; dibuat_oleh: string | null }) =>
+  d.organisasi_id ?? `u-${d.dibuat_oleh}`;
+
+/** dok/{periode}/{pemilik}/{dokumen}/{random}-{tahap}.{ext} — prefix is re-checked in SQL. */
+export function dokumenKey(p: { periodeId: string; pemilik: string; dokumenId: string; tahap: Tahap; ext: Ext; random: string }): string {
+  return `${dokumenPrefix(p)}${p.random}-${p.tahap}.${p.ext}`;
 }
 
-export function dokumenPrefix(p: { periodeId: string; organisasiId: string; dokumenId: string }): string {
-  return `dok/${p.periodeId}/${p.organisasiId}/${p.dokumenId}/`;
+export function dokumenPrefix(p: { periodeId: string; pemilik: string; dokumenId: string }): string {
+  return `dok/${p.periodeId}/${p.pemilik}/${p.dokumenId}/`;
 }
+
+/** Lowercase hex SHA-256, as sent by the browser for duplicate checks. */
+export const isSha256 = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
 /** RFC 6266 Content-Disposition with an ASCII fallback. */
 export function contentDisposition(nama: string, inline: boolean): string {

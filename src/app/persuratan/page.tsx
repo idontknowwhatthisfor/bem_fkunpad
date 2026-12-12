@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { PERAN_LABEL, tanggal, type StatusDokumen } from "@/lib/label";
-import { getMe, isSigner, isStaff, type Me } from "@/lib/persuratan";
+import { bisaMengajukan, getMe, isSigner, isStaff, type Me } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
 import type { TemplateRow } from "@/lib/template-folder";
 import { TemplateBrowser } from "./_components/template-browser";
@@ -38,9 +38,10 @@ async function Dashboard({ searchParams }: { searchParams: SP }) {
     <>
       <Hero me={me} supabase={supabase} />
       <div className="container">
-        {isSigner(me) && <Antrean supabase={supabase} />}
-        {me.orgs.length > 0 && <Layanan />}
-        {(me.orgs.length > 0 || isSigner(me) || isStaff(me)) && <DaftarDokumen me={me} supabase={supabase} tab={str(sp.tab)} />}
+        {/* Organisation accounts can hold steps too: a BEM department receiving an internal letter. */}
+        {(isSigner(me) || me.orgs.length > 0) && <Antrean supabase={supabase} sembunyikanKosong={!isSigner(me)} />}
+        {bisaMengajukan(me) && <Layanan hanyaSurat={!me.orgs.length} />}
+        {(bisaMengajukan(me) || isSigner(me) || isStaff(me)) && <DaftarDokumen me={me} supabase={supabase} tab={str(sp.tab)} />}
         <Arsip me={me} supabase={supabase} sp={sp} />
         <TemplateDanKontak me={me} supabase={supabase} />
       </div>
@@ -75,7 +76,7 @@ async function Hero({ me, supabase }: { me: Me; supabase: Client }) {
             </span>
           </div>
           <div className="row" style={{ gap: 10 }}>
-            {me.orgs.length > 0 && <Link href="/persuratan/ajukan" className="btn gold" style={{ flex: "1 1 160px" }}>Ajukan dokumen</Link>}
+            {bisaMengajukan(me) && <Link href="/persuratan/ajukan" className="btn gold" style={{ flex: "1 1 160px" }}>Ajukan dokumen</Link>}
             <form action="/auth/keluar" method="post"><button className="btn ghost">Keluar</button></form>
           </div>
           <span className="small muted">SAK melayani pukul 08.00 sampai 20.00 WIB. Pengajuan tetap bisa dikirim 24 jam.</span>
@@ -85,11 +86,12 @@ async function Hero({ me, supabase }: { me: Me; supabase: Client }) {
   );
 }
 
-type AntreanRow = { langkah_id: string; label: string; aktif_sejak: string; dokumen_id: string; judul: string; nomor: string | null; jenis: string; organisasi: string; terlambat: boolean };
+type AntreanRow = { langkah_id: string; label: string; aktif_sejak: string; dokumen_id: string; judul: string; nomor: string | null; jenis: string; organisasi: string | null; terlambat: boolean; duplikat: boolean };
 
-async function Antrean({ supabase }: { supabase: Client }) {
+async function Antrean({ supabase, sembunyikanKosong }: { supabase: Client; sembunyikanKosong: boolean }) {
   const { data } = await supabase.rpc("antrean_saya");
   const rows = (data ?? []) as AntreanRow[];
+  if (sembunyikanKosong && rows.length === 0) return null;
   return (
     <section className="section" aria-labelledby="antrean-h">
       <div className="stack" style={{ gap: 8 }}>
@@ -103,7 +105,7 @@ async function Antrean({ supabase }: { supabase: Client }) {
             {rows.length === 0 && <tr><td colSpan={4} className="empty">Tidak ada dokumen yang menunggu tindakanmu.</td></tr>}
             {rows.map((r) => (
               <tr key={r.langkah_id}>
-                <th scope="row"><div className="stack" style={{ gap: 2 }}><strong style={{ fontSize: 15 }}>{r.judul}</strong><span className="muted">{r.jenis} · {r.organisasi}{r.terlambat ? " · terlambat" : ""}</span></div></th>
+                <th scope="row"><div className="stack" style={{ gap: 2 }}><strong style={{ fontSize: 15 }}>{r.judul}</strong><span className="muted">{r.jenis} · {r.organisasi}{r.terlambat ? " · terlambat" : ""}</span>{r.duplikat && <span className="badge gold" style={{ alignSelf: "flex-start", fontSize: 12 }}>File sama dengan dokumen lain</span>}</div></th>
                 <td className={r.nomor ? "" : "muted"}>{r.nomor ?? "Belum dinomori"}</td>
                 <td><div className="stack" style={{ gap: 2 }}><span>{r.label}</span><span className="muted">Sejak {tanggal(r.aktif_sejak)}</span></div></td>
                 <td className="right"><Link href={`/persuratan/dokumen/${r.dokumen_id}`} style={{ fontWeight: 700 }}>Tindak</Link></td>
@@ -123,7 +125,7 @@ const LAYANAN = [
   { jenis: "LPJ", name: "Pengumpulan LPJ", tag: "H+10", tone: "gold", desc: "Pilih TOR terkait, unggah file LPJ dan Form Tanda Terima LPJ." },
 ];
 
-function Layanan() {
+function Layanan({ hanyaSurat }: { hanyaSurat: boolean }) {
   return (
     <section className="section" aria-labelledby="layanan-h">
       <div className="section-head">
@@ -131,7 +133,7 @@ function Layanan() {
         <a href="#alur" style={{ fontWeight: 700, padding: "12px 0" }}>Panduan alur administrasi →</a>
       </div>
       <div className="grid-auto">
-        {LAYANAN.map((l) => (
+        {LAYANAN.filter((l) => !hanyaSurat || l.jenis === "SURAT").map((l) => (
           <Link key={l.jenis} href={`/persuratan/ajukan?jenis=${l.jenis}`} className="card stack" style={{ gap: 10, textDecoration: "none", color: "var(--ink)" }}>
             <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
               <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#e6f0e8" /><g transform="translate(9 9)" fill="none" stroke="#004d18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 13h6M9 17h4" /></g></svg>
@@ -154,16 +156,21 @@ const TABS = [
   { key: "selesai", label: "Selesai", status: ["selesai", "ditolak", "dibatalkan"] },
 ] as const;
 
-type DokRow = { id: string; judul: string; nomor: string | null; status: StatusDokumen; putaran: number; diajukan_at: string | null; updated_at: string; selesai_at: string | null; organisasi: { singkatan: string } | null; jenis: { nama: string } | null };
+type DokRow = { id: string; judul: string; nomor: string | null; status: StatusDokumen; putaran: number; diajukan_at: string | null; updated_at: string; selesai_at: string | null; pengaju_nama: string | null; jenis: { nama: string } | null };
 
 async function DaftarDokumen({ me, supabase, tab }: { me: Me; supabase: Client; tab: string }) {
   const aktif = TABS.find((t) => t.key === tab) ?? TABS[0];
   let q = supabase
     .from("dokumen")
-    .select("id, judul, nomor, status, putaran, diajukan_at, updated_at, selesai_at, organisasi:organisasi_id(singkatan), jenis:jenis_kode(nama)")
+    .select("id, judul, nomor, status, putaran, diajukan_at, updated_at, selesai_at, pengaju_nama, jenis:jenis_kode(nama)")
     .order("updated_at", { ascending: false })
     .limit(50);
-  if (me.orgs.length) q = q.in("organisasi_id", me.orgs.map((o) => o.id));
+  // Submitters see their own documents: their organisations', plus their own group and individual letters.
+  const milik = [
+    me.orgs.length ? `organisasi_id.in.(${me.orgs.map((o) => o.id).join(",")})` : null,
+    me.mahasiswa ? `and(organisasi_id.is.null,dibuat_oleh.eq.${me.id})` : null,
+  ].filter(Boolean);
+  if (milik.length) q = q.or(milik.join(","));
   if (aktif.status) q = q.in("status", aktif.status as unknown as string[]);
   const { data } = await q;
   const rows = (data ?? []) as unknown as DokRow[];
@@ -177,7 +184,7 @@ async function DaftarDokumen({ me, supabase, tab }: { me: Me; supabase: Client; 
     <section id="dokumen" className="section" aria-labelledby="dokumen-h">
       <div className="section-head">
         <div className="stack" style={{ gap: 8 }}>
-          <span className="eyebrow">{me.orgs.length ? "Dokumen organisasimu" : "Semua dokumen"}</span>
+          <span className="eyebrow">{me.orgs.length ? "Dokumen organisasimu" : me.mahasiswa ? "Dokumenmu" : "Semua dokumen"}</span>
           <h2 id="dokumen-h" className="h2">Lacak status dan tanda tangan</h2>
         </div>
         <nav aria-label="Saring dokumen" className="chip-tabs">
@@ -203,7 +210,7 @@ async function DaftarDokumen({ me, supabase, tab }: { me: Me; supabase: Client; 
                 : { href: `/persuratan/dokumen/${r.id}`, label: r.status === "dikembalikan" ? "Revisi" : "Lihat" };
               return (
                 <tr key={r.id}>
-                  <th scope="row"><div className="stack" style={{ gap: 2 }}><strong style={{ fontSize: 15 }}>{r.judul}</strong><span className="muted">{r.jenis?.nama}{me.orgs.length > 1 || !me.orgs.length ? ` · ${r.organisasi?.singkatan}` : ""}{r.putaran > 1 ? ` · putaran ${r.putaran}` : ""}</span></div></th>
+                  <th scope="row"><div className="stack" style={{ gap: 2 }}><strong style={{ fontSize: 15 }}>{r.judul}</strong><span className="muted">{r.jenis?.nama}{me.orgs.length + (me.mahasiswa ? 1 : 0) !== 1 ? ` · ${r.pengaju_nama ?? "–"}` : ""}{r.putaran > 1 ? ` · putaran ${r.putaran}` : ""}</span></div></th>
                   <td className={r.nomor ? "" : "muted"}>{r.nomor ?? "Belum dinomori"}</td>
                   <td><StatusBadge status={r.status} langkah={p?.label} /></td>
                   <td><div className="stack" style={{ gap: 2 }}><span>{pos}</span><span className="muted">{sub}</span></div></td>
@@ -261,7 +268,7 @@ function AlurDanTenggat() {
   );
 }
 
-type ArsipRow = { id: string; nama_file: string | null; judul: string; nomor: string | null; selesai_at: string | null; jenis: { nama: string } | null; organisasi: { singkatan: string } | null };
+type ArsipRow = { id: string; nama_file: string | null; judul: string; nomor: string | null; selesai_at: string | null; jenis: { nama: string } | null; pengaju_nama: string | null };
 
 async function Arsip({ me, supabase, sp }: { me: Me; supabase: Client; sp: Awaited<SP> }) {
   const f = { q: str(sp.q).trim(), org: str(sp.org), periode: str(sp.periode), jenis: str(sp.jenis), bulan: str(sp.bulan) };
@@ -273,7 +280,7 @@ async function Arsip({ me, supabase, sp }: { me: Me; supabase: Client; sp: Await
 
   let q = supabase
     .from("dokumen")
-    .select("id, nama_file, judul, nomor, selesai_at, jenis:jenis_kode(nama), organisasi:organisasi_id(singkatan)")
+    .select("id, nama_file, judul, nomor, selesai_at, jenis:jenis_kode(nama), pengaju_nama")
     .eq("status", "selesai")
     .order("selesai_at", { ascending: false })
     .limit(30);
@@ -304,7 +311,7 @@ async function Arsip({ me, supabase, sp }: { me: Me; supabase: Client; sp: Await
     const v = d.toISOString().slice(0, 7);
     return { v, label: new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(d) };
   });
-  const lihatOrg = !me.orgs.length;
+  const lihatOrg = !me.orgs.length && !me.mahasiswa;
 
   return (
     <section id="arsip" className="section" aria-labelledby="arsip-h">

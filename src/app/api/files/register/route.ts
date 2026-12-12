@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { checkUpload, isTahap, isUuid } from "@/lib/files";
+import { checkUpload, isSha256, isTahap, isUuid } from "@/lib/files";
 import { deleteObject, headObject } from "@/lib/r2";
 import { httpStatusFor } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 
-// POST { dokumenId, tahap, key, nama, lampiranJenis?, catatan? } after the browser PUT succeeded.
+// POST { dokumenId, tahap, key, nama, lampiranJenis?, catatan?, sha256? } after the browser PUT succeeded.
+// sha256 comes from the browser and only feeds the "same file as another document" warning.
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!body || !isUuid(body.dokumenId) || !isTahap(body.tahap) || typeof body.key !== "string" || !body.key.startsWith("dok/")) {
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
     p_ukuran: head.size,
     p_lampiran_jenis: typeof body.lampiranJenis === "string" ? body.lampiranJenis : null,
     p_catatan: typeof body.catatan === "string" ? body.catatan : null,
+    p_sha256: isSha256(body.sha256) ? body.sha256 : null,
   });
   if (error) {
     const status = httpStatusFor(error.code);

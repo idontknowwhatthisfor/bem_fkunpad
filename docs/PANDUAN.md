@@ -10,7 +10,7 @@ Situs BEM FK Unpad punya tiga bagian: situs publik untuk semua mahasiswa, Persur
 | --- | --- | --- |
 | Situs publik: Beranda, Tentang & Struktur, Berita | `/`, `/tentang`, `/berita` | Semua orang, tanpa masuk |
 | Aspirasi dan pelacakannya | `/aspirasi`, `/aspirasi/lacak` | Semua mahasiswa, tanpa masuk |
-| Persuratan | `/persuratan` | Pengaju (akun organisasi), SAK, Sekjen BEM, Ketua BEM, Pembina, SBK, SBRT |
+| Persuratan | `/persuratan` | Pengaju (akun organisasi), mahasiswa (surat perorangan dan kelompok tutor), SAK, Sekjen BEM, Ketua BEM, Pembina, SBK, SBRT |
 | Kelola situs: Pengguna & peran, Organisasi | `/admin/pengguna`, `/admin/organisasi` | Admin |
 | Kelola situs: Berita, Agenda, Program, Pengurus, Departemen, Profil kabinet | `/admin/konten/...` | Editor dan admin |
 | Kelola situs: Aspirasi masuk | `/admin/aspirasi` | Departemen Advokasi dan admin |
@@ -19,7 +19,7 @@ Satu akun bisa memegang beberapa peran sekaligus, misalnya Sekretaris organisasi
 
 ## Masuk
 
-Persuratan dan Kelola situs hanya bisa dibuka setelah masuk dengan akun Google yang sudah didaftarkan admin.
+Persuratan dan Kelola situs hanya bisa dibuka setelah masuk dengan akun Google yang sudah didaftarkan admin. Pengecualiannya mahasiswa: email kampus (@mail.unpad.ac.id) langsung mendapat akun mahasiswa saat pertama kali masuk, tanpa didaftarkan dulu.
 
 1. Buka `/persuratan` atau klik **Persuratan** di menu atas.
 2. Klik **Masuk dengan Google**, lalu pilih akun Google yang emailnya didaftarkan admin.
@@ -27,7 +27,7 @@ Persuratan dan Kelola situs hanya bisa dibuka setelah masuk dengan akun Google y
 
 Akun organisasi dipegang jabatan, bukan orang. Contohnya Sekretaris CIMSA memakai satu Gmail milik jabatan itu, yang diteruskan ke pengurus berikutnya. Mahasiswa biasa memakai email @mail.unpad.ac.id.
 
-Jika muncul halaman **Akun belum terdaftar**, email itu belum ada di daftar pengguna. Minta admin atau SAK menambahkannya, lalu masuk lagi. Untuk keluar, klik **Keluar** di kartu akun.
+Jika muncul halaman **Akun belum terdaftar**, email itu bukan email kampus dan belum ada di daftar pengguna. Minta admin atau SAK menambahkannya, lalu masuk lagi. Untuk keluar, klik **Keluar** di kartu akun.
 
 ## Alur dokumen
 
@@ -81,6 +81,31 @@ Peminjaman pada Sabtu, Minggu atau di gedung C6 tetap bisa dikirim, tetapi SAK a
 - Untuk langkah di luar situs (input SIAT, penyerahan ke SBRT), kerjakan di sistem atau tempatnya, lalu klik **Tandai sudah dilakukan** di halaman dokumen.
 - **Batalkan pengajuan** bisa dipakai sebelum dokumen selesai. Isi alasannya. Nomor yang sudah keluar tetap tercatat dan tidak dipakai lagi.
 
+## Untuk mahasiswa: surat perorangan dan kelompok tutor
+
+Mahasiswa yang masuk dengan email kampus bisa mengajukan **surat** tanpa akun organisasi. TOR, nomor sertifikat dan LPJ tetap lewat akun organisasi.
+
+1. Klik **Ajukan dokumen**. Di **Mengajukan sebagai**, pilih:
+   - **Kelompok tutor / Academic Club**: isi nama kelompok (misalnya *Tutor 8 Cardiovascular System*) dan nama dokter pembimbing.
+   - **Perorangan**: atas namamu sendiri, misalnya delegasi lomba atau permohonan pendanaan lomba.
+2. Pilih kelompok surat dan jenis surat, lalu pilih **Surat ditujukan ke**:
+   - **Internal BEM**: Bendahara Umum atau departemen BEM. Pilih departemennya; departemen itu menandai surat diterima di akhir.
+   - **Fakultas**: unit di FK Unpad. Surat SBK (ke Dekan atau Wakil Dekan) selalu masuk ke sini.
+   - **Eksternal**: di luar fakultas. Menambah langkah TTD Dekan.
+3. Isi **Tujuan surat** sesuai yang tertulis di surat, unggah file, lalu **Kirim ke SAK**.
+
+Siapa yang menandatangani:
+
+| Pengaju | Rantai |
+| --- | --- |
+| Kelompok tutor | SAK → TTD dokter pembimbing → TTD Ketua BEM → langkah tujuan |
+| Perorangan | SAK → TTD Ketua BEM → langkah tujuan |
+| Organisasi | SAK → TTD Ketua BEM → TTD Pembina (jika organisasi punya pembina) → langkah tujuan |
+
+**TTD dokter pembimbing**: setelah surat dinomori, unduh file yang sudah dinomori, minta dokter pembimbing menandatangani, lalu unggah hasilnya di halaman dokumen dan klik **Tandai sudah dilakukan**. Tombol baru aktif setelah file bertanda tangan diunggah.
+
+Nama file dibuat dengan pola `[Nama Kelompok] Surat_Perihal` atau `[NPM Nama] Surat_Perihal`. Dokumen perorangan dan kelompok hanya terlihat oleh mahasiswa yang membuatnya, SAK dan penanda tangan.
+
 ### Arsip dan template
 
 Dokumen yang selesai masuk ke **Arsip**. Cari dengan nomor, nama kegiatan atau nama file, dan saring per periode, jenis atau bulan selesai. Format TOR, surat, LPJ dan formulir terbaru ada di bagian **Template**, disusun per folder sama seperti di Drive Sekretariat (Format LPJ, Format Surat, Format TOR). Ketik di kotak cari untuk mencari di semua folder sekaligus, misalnya "dispensasi" atau "kegiatan akademik".
@@ -96,6 +121,8 @@ SAK memeriksa setiap pengajuan pertama kali, memberi nomor, dan bisa mengembalik
    2. Ketik nomor dokumen di **Nomor dokumen**. Untuk saat ini nomor diketik manual sesuai pola SAK. Nomor yang sama tidak bisa dipakai dua kali untuk jenis dokumen dan periode yang sama.
    3. Klik **Setujui**. Dokumen berpindah ke penanda tangan berikutnya dan perubahannya langsung terlihat di tabel status pengaju.
 4. Untuk mengembalikan atau menolak, tulis **Catatan** lalu klik **Kembalikan untuk revisi** atau **Tolak**. Catatan tampil di halaman dokumen pengaju.
+5. Jika isi surat tidak sesuai jenis atau tujuan yang dipilih pengaju (misalnya file bernama "Undangan Internal" ternyata permohonan surat tugas ke Dekan), klik **Koreksi jenis atau tujuan surat** sebelum menyetujui. Pilih jenis dan tujuan yang benar, tulis alasannya, lalu simpan. Langkah berikutnya disusun ulang dan pengaju mendapat email.
+6. Label **File sama dengan dokumen lain** di antrean, dan peringatan di halaman dokumen, berarti file yang persis sama sudah pernah diajukan dengan dokumen lain. Buka dokumen yang disebut untuk memastikan ini bukan pengajuan ganda atau surat yang sudah bernomor. Pemeriksaan ini hanya mencakup file yang diunggah lewat situs.
 
 ### Memperbarui template
 
@@ -125,6 +152,7 @@ Penanda tangan hanya melihat dokumen yang sampai di langkahnya, lalu mengunggah 
 | Pembina | TTD Pembina untuk organisasi binaannya |
 | SBK | TTD Dekan (TOR untuk pihak eksternal), penyerahan e-office, penerimaan surat SBK dan LPJ |
 | SBRT | Konfirmasi peminjaman sarana setelah pengaju menyerahkan surat |
+| Departemen BEM (akun organisasinya) | **Diterima departemen tujuan** untuk surat internal yang ditujukan ke departemen itu. Muncul di **Menunggu tindakanmu** akun departemen |
 
 Setiap file yang diunggah menjadi versi baru di dokumen, sehingga riwayat tanda tangan tetap bisa dilihat.
 

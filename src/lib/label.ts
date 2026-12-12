@@ -39,6 +39,8 @@ export const TAHAP_LABEL: Record<string, string> = {
 
 export const PERAN_LABEL: Record<string, string> = {
   pengaju: "Pengaju",
+  mahasiswa: "Mahasiswa",
+  penerima: "Departemen tujuan",
   sak: "SAK",
   sekjen: "Sekjen BEM",
   ketua_bem: "Ketua BEM",
@@ -61,6 +63,19 @@ export const AKSI_LABEL: Record<string, string> = {
   kembalikan: "Dikembalikan untuk revisi",
   tolak: "Ditolak",
   batalkan: "Dibatalkan",
+  koreksi: "Jenis atau tujuan dikoreksi SAK",
+};
+
+export const PENGAJU_LABEL: Record<string, string> = {
+  organisasi: "Organisasi",
+  kelompok: "Kelompok tutor / Academic Club",
+  perorangan: "Perorangan",
+};
+
+export const TUJUAN_LABEL: Record<string, string> = {
+  internal_bem: "Internal BEM",
+  fakultas: "Fakultas",
+  eksternal: "Eksternal",
 };
 
 const tz = "Asia/Jakarta";

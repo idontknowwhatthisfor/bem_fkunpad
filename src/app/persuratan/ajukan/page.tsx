@@ -2,9 +2,9 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getMe, type JenisDokumen, type JenisSurat } from "@/lib/persuratan";
+import { bisaMengajukan, getMe, type JenisDokumen, type JenisSurat } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
-import { FormPengajuan, type Awal, type FileAda, type Kegiatan, type TorOpsi } from "./form-pengajuan";
+import { FormPengajuan, type Awal, type FileAda, type JenisPengaju, type Kegiatan, type TorOpsi } from "./form-pengajuan";
 
 export default function AjukanPage({ searchParams }: PageProps<"/persuratan/ajukan">) {
   return (
@@ -29,17 +29,20 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
   const supabase = await createClient();
   const me = await getMe(supabase);
   if (!me) redirect("/belum-terdaftar");
-  if (!me.orgs.length) {
-    return <p className="alert warn">Hanya akun organisasi yang bisa mengajukan dokumen. Minta SAK menambahkan peran pengaju untuk organisasimu.</p>;
+  if (!bisaMengajukan(me)) {
+    return <p className="alert warn">Hanya akun organisasi dan akun mahasiswa (email kampus) yang bisa mengajukan dokumen. Minta SAK menambahkan peran pengaju untuk organisasimu.</p>;
   }
   const orgIds = me.orgs.map((o) => o.id);
   const id = typeof sp.id === "string" ? sp.id : null;
 
-  const [{ data: jenis }, { data: jenisSurat }, { data: kegiatan }, { data: tor }] = await Promise.all([
+  const tanpaOrg = { data: [] as never[] };
+  const [{ data: jenis }, { data: jenisSurat }, { data: kegiatan }, { data: tor }, { data: tujuanOrgs }] = await Promise.all([
     supabase.from("jenis_dokumen").select("kode, nama, kelompok, lampiran_wajib, rantai, butuh_file, tenggat").eq("aktif", true),
     supabase.from("jenis_surat").select("kode, jenis_dokumen_kode, nama, sarpras, tenggat").eq("aktif", true).order("nama"),
-    supabase.from("kegiatan").select("id, organisasi_id, nama, mulai, selesai, tempat, didanai_siat, eksternal").in("organisasi_id", orgIds).order("mulai", { ascending: false }),
-    supabase.from("dokumen").select("id, judul, nomor, kegiatan_id, organisasi_id").in("organisasi_id", orgIds).eq("jenis_kode", "TOR").not("status", "in", "(draf,dibatalkan,ditolak)").order("created_at", { ascending: false }),
+    orgIds.length ? supabase.from("kegiatan").select("id, organisasi_id, nama, mulai, selesai, tempat, didanai_siat, eksternal").in("organisasi_id", orgIds).order("mulai", { ascending: false }) : tanpaOrg,
+    orgIds.length ? supabase.from("dokumen").select("id, judul, nomor, kegiatan_id, organisasi_id").in("organisasi_id", orgIds).eq("jenis_kode", "TOR").not("status", "in", "(draf,dibatalkan,ditolak)").order("created_at", { ascending: false }) : tanpaOrg,
+    // Internal letters go to BEM itself or one of its departments.
+    supabase.from("organisasi").select("id, nama, singkatan").in("jenis", ["kema", "seksi"]).order("nama"),
   ]);
 
   let awal: Awal | null = null;
@@ -47,10 +50,11 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
   if (id) {
     const { data: d } = await supabase
       .from("dokumen")
-      .select("id, jenis_kode, jenis_surat_kode, kegiatan_id, induk_id, organisasi_id, judul, tujuan, tanggal_pakai, gedung, jumlah, catatan_pengaju, status")
+      .select("id, jenis_kode, jenis_surat_kode, kegiatan_id, induk_id, organisasi_id, dibuat_oleh, jenis_pengaju, kelompok_nama, pembimbing_nama, tujuan_jenis, tujuan_organisasi_id, judul, tujuan, tanggal_pakai, gedung, jumlah, catatan_pengaju, status")
       .eq("id", id)
       .maybeSingle();
-    if (!d || !orgIds.includes(d.organisasi_id)) redirect("/persuratan");
+    const milik = d && (d.organisasi_id ? orgIds.includes(d.organisasi_id) : d.dibuat_oleh === me.id);
+    if (!d || !milik) redirect("/persuratan");
     if (!["draf", "dikembalikan"].includes(d.status)) redirect(`/persuratan/dokumen/${id}`);
     awal = d as Awal;
     const [{ data: v }, { data: kembali }] = await Promise.all([
@@ -65,16 +69,22 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
     }));
   }
 
-  const layanan = awal ? LAYANAN_DARI_KODE[awal.jenis_kode] : typeof sp.jenis === "string" && ["TOR", "SURAT", "SERT", "LPJ"].includes(sp.jenis) ? sp.jenis : "SURAT";
+  const pilihanPengaju: JenisPengaju[] = [...(orgIds.length ? ["organisasi" as const] : []), ...(me.mahasiswa ? ["kelompok" as const, "perorangan" as const] : [])];
+  // Groups and individuals can only submit letters.
+  const layanan = awal ? LAYANAN_DARI_KODE[awal.jenis_kode]
+    : orgIds.length && typeof sp.jenis === "string" && ["TOR", "SURAT", "SERT", "LPJ"].includes(sp.jenis) ? sp.jenis : "SURAT";
 
   return (
     <FormPengajuan
-      orgs={me.orgs.map((o) => ({ id: o.id, singkatan: o.singkatan, nama: o.nama }))}
+      orgs={me.orgs.map((o) => ({ id: o.id, singkatan: o.singkatan, nama: o.nama, pembina_id: o.pembina_id }))}
       jenis={(jenis ?? []) as JenisDokumen[]}
       jenisSurat={(jenisSurat ?? []) as JenisSurat[]}
       kegiatan={(kegiatan ?? []) as Kegiatan[]}
       tor={(tor ?? []) as TorOpsi[]}
       layananAwal={layanan}
+      pilihanPengaju={pilihanPengaju}
+      tujuanOrgs={tujuanOrgs ?? []}
+      saya={{ nama: me.nama, npm: me.npm }}
       awal={awal}
       files={files}
     />

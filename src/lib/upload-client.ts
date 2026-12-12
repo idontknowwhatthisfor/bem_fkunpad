@@ -37,11 +37,13 @@ export async function unggahFile(opts: {
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-export function unggahDokumen(dokumenId: string, tahap: string, file: File, lampiranJenis?: string, catatan?: string) {
+export async function unggahDokumen(dokumenId: string, tahap: string, file: File, lampiranJenis?: string, catatan?: string) {
+  // The hash lets SAK see when the same file was already submitted with another document.
+  const sha256 = await sha256Hex(file).catch(() => undefined);
   return unggahFile({
     file,
     presign: (mime) => post("/api/files/upload-url", { dokumenId, tahap, nama: file.name, mime, ukuran: file.size }),
-    register: (key) => post("/api/files/register", { dokumenId, tahap, key, nama: file.name, lampiranJenis, catatan }),
+    register: (key) => post("/api/files/register", { dokumenId, tahap, key, nama: file.name, lampiranJenis, catatan, sha256 }),
   });
 }
 
@@ -61,7 +63,7 @@ export function unggahTemplate(nama: string, file: File, opts: { jenisKode?: str
   });
 }
 
-/** Hex SHA-256 of a file, used to skip unchanged templates on re-import. */
+/** Hex SHA-256 of a file: skips unchanged templates on re-import and flags duplicate document files. */
 export async function sha256Hex(file: Blob): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
