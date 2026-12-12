@@ -9,6 +9,9 @@ export const bisaDibuka = (nama: string) => /\.(pdf|docx)$/i.test(nama);
 /** Attachments and proof of delivery are separate files, not versions of the letter itself. */
 const BUKAN_UTAMA = new Set<string>(["lampiran", "bukti_eksternal"]);
 
+/** Whether an edit made in the browser can be saved under this stage (a version of the letter). */
+export const tahapUtama = (tahap: string) => !BUKAN_UTAMA.has(tahap);
+
 /**
  * The stages an edited file could be saved under, best first: the stage the active step is
  * waiting for (a signer saving the signed letter), then a new draft (the submitter revising).

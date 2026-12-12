@@ -78,14 +78,17 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const bisaTandai = !!aktif && aktif.eksternal && (aktif.peran === "pengaju" ? isPengaju : me.roles.has(aktif.peran));
   const fileTahap = aktif?.tahap_unggah && aktif.aktif_sejak
     ? versi.filter((x) => x.tahap === aktif.tahap_unggah && x.created_at >= aktif.aktif_sejak!)
-        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id }))
+        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id, bisaBuka: bisaDibuka(x.nama_asli) }))
     : [];
   const buktiTahap = aktif?.eksternal && aktif.aktif_sejak
     ? versi.filter((x) => x.tahap === "bukti_eksternal" && x.created_at >= aktif.aktif_sejak!)
-        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id }))
+        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id, bisaBuka: bisaDibuka(x.nama_asli) }))
     : [];
   const utama = versi.filter((x) => x.tahap !== "lampiran");
   const lampiran = versi.filter((x) => x.tahap === "lampiran");
+  // Signers can open the newest version in the browser editor instead of uploading; the editor
+  // saves the result under the stage the active step is waiting for.
+  const terbaru = utama[0] && bisaDibuka(utama[0].nama_asli) ? { id: utama[0].id, versi: utama[0].versi } : null;
   const peringatan = (riwayat.find((x) => x.aksi === "ajukan")?.detail?.peringatan ?? []) as string[];
   const kembali = [...langkah].reverse().find((x) => x.status === "dikembalikan" || x.status === "ditolak");
   const final = ["selesai", "ditolak", "dibatalkan"].includes(d.status);
@@ -167,7 +170,7 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
                         : x.catatan ?? PERAN_LABEL[x.peran]}
                     </span>
                     {x.id === aktif?.id && bisaAksi && (
-                      <AksiLangkah dokumenId={d.id} langkahId={x.id} tahapUnggah={x.tahap_unggah} tahapLabel={x.tahap_unggah ? UNGGAH_LABEL[x.tahap_unggah] : null} butuhNomor={x.butuh_nomor && !d.nomor} fileSudah={fileTahap} />
+                      <AksiLangkah dokumenId={d.id} langkahId={x.id} tahapUnggah={x.tahap_unggah} tahapLabel={x.tahap_unggah ? UNGGAH_LABEL[x.tahap_unggah] : null} butuhNomor={x.butuh_nomor && !d.nomor} fileSudah={fileTahap} terbaru={terbaru} />
                     )}
                     {x.id === aktif?.id && bisaTandai && <TandaiEksternal dokumenId={d.id} langkahId={x.id} bolehBukti={x.peran === "pengaju"} buktiSudah={buktiTahap} />}
                   </div>

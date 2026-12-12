@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HapusFile } from "@/components/hapus-file";
+import { tahapUtama } from "@/lib/editor";
 import { unggahDokumen } from "@/lib/upload-client";
 import { aksiLangkah, batalkanDokumen, tandaiEksternal } from "../../actions";
 
@@ -36,14 +37,20 @@ function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; t
   );
 }
 
-type FileSudah = { id: string; nama: string; bisaHapus: boolean };
+type FileSudah = { id: string; nama: string; bisaHapus: boolean; bisaBuka: boolean };
 
-function DaftarFile({ files }: { files: FileSudah[] }) {
+function DaftarFile({ dokumenId, files }: { dokumenId: string; files: FileSudah[] }) {
   return (
     <div className="small">
       Sudah diunggah:
       <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-        {files.map((f) => <li key={f.id}>{f.nama}{f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama} />}</li>)}
+        {files.map((f) => (
+          <li key={f.id}>
+            {f.nama}
+            {f.bisaBuka && <a href={`/persuratan/dokumen/${dokumenId}/buka/${f.id}`} style={{ fontWeight: 700, paddingLeft: 8 }}>Buka</a>}
+            {f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama} />}
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -56,6 +63,7 @@ export function AksiLangkah(props: {
   tahapLabel: string | null;
   butuhNomor: boolean;
   fileSudah: FileSudah[];
+  terbaru: { id: string; versi: number } | null;
 }) {
   const router = useRouter();
   const [catatan, setCatatan] = useState("");
@@ -80,9 +88,18 @@ export function AksiLangkah(props: {
       {props.tahapUnggah && (
         <>
           {props.fileSudah.length > 0
-            ? <DaftarFile files={props.fileSudah} />
+            ? <DaftarFile dokumenId={props.dokumenId} files={props.fileSudah} />
             : <p className="small muted">Unggah {props.tahapLabel} sebelum menyetujui.</p>}
           <UnggahTahap dokumenId={props.dokumenId} tahap={props.tahapUnggah} label={`Unggah ${props.tahapLabel}`} onDone={() => router.refresh()} />
+          {props.terbaru && tahapUtama(props.tahapUnggah) && (
+            <p className="small" style={{ margin: 0 }}>
+              atau{" "}
+              <a href={`/persuratan/dokumen/${props.dokumenId}/buka/${props.terbaru.id}`} style={{ fontWeight: 700 }}>
+                buka versi terbaru (v{props.terbaru.versi}) dan edit di browser
+              </a>
+              . Hasilnya tersimpan sebagai {props.tahapLabel}.
+            </p>
+          )}
         </>
       )}
       {props.butuhNomor && (
@@ -117,7 +134,7 @@ export function TandaiEksternal({ dokumenId, langkahId, bolehBukti, buktiSudah }
   }
   return (
     <div className="card stack" style={{ gap: 12, marginTop: 8, background: "var(--paper)" }}>
-      {buktiSudah.length > 0 && <DaftarFile files={buktiSudah} />}
+      {buktiSudah.length > 0 && <DaftarFile dokumenId={dokumenId} files={buktiSudah} />}
       {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label="Bukti (opsional)" onDone={() => router.refresh()} />}
       <label className="field">Catatan <span className="hint">Opsional, misalnya kepada siapa diserahkan.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
       {error && <p className="alert error" role="alert">{error}</p>}
