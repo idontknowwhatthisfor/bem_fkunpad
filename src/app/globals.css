@@ -62,7 +62,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: 1px solid transparent; background: var(--green); color: var(--white);
 }
 .btn:hover { background: var(--green-dark); color: var(--white); }
-.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn[aria-busy="true"] { cursor: progress; }
 .btn.gold { background: var(--gold); color: var(--ink); }
 .btn.gold:hover { background: #b8891f; color: var(--ink); }
 .btn.ghost { background: var(--white); color: var(--ink); border-color: var(--muted); }

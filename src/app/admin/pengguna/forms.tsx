@@ -72,7 +72,7 @@ export function TambahPengguna({ orgs }: { orgs: Org[] }) {
       <PilihPeran peran={peran} setPeran={setPeran} orgId={orgId} setOrgId={setOrgId} orgs={orgs} kosong="Tanpa peran dulu" />
       <Pesan p={pesan} />
       <div className="row" style={{ gap: 10 }}>
-        <button className="btn" disabled={busy}>{busy ? "Menyimpan…" : "Tambah"}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{busy ? "Menyimpan…" : "Tambah"}</button>
         <button type="button" className="btn ghost" onClick={() => setBuka(false)}>Batal</button>
       </div>
     </form>
@@ -101,7 +101,7 @@ export function UbahProfil({ id, awal }: { id: string; awal: { nama: string; npm
       </div>
       <label className="check"><input type="checkbox" checked={f.aktif} onChange={(e) => setF({ ...f, aktif: e.target.checked })} />Akun aktif</label>
       <Pesan p={pesan} />
-      <button className="btn" disabled={busy} style={{ alignSelf: "flex-start" }}>{busy ? "Menyimpan…" : "Simpan profil"}</button>
+      <button className="btn" aria-busy={busy} disabled={busy} style={{ alignSelf: "flex-start" }}>{busy ? "Menyimpan…" : "Simpan profil"}</button>
     </form>
   );
 }
@@ -130,7 +130,7 @@ export function TambahPeran({ penggunaId, orgs, hariIni }: { penggunaId: string;
         <label className="field">Berakhir <span className="hint">Kosongkan bila belum ditentukan, misalnya akhir periode kepengurusan.</span><input type="date" value={sampai} min={dari} onChange={(e) => setSampai(e.target.value)} /></label>
       </div>
       <Pesan p={pesan} />
-      <button className="btn" disabled={busy} style={{ alignSelf: "flex-start" }}>{busy ? "Menyimpan…" : "Tambah peran"}</button>
+      <button className="btn" aria-busy={busy} disabled={busy} style={{ alignSelf: "flex-start" }}>{busy ? "Menyimpan…" : "Tambah peran"}</button>
     </form>
   );
 }
@@ -200,7 +200,7 @@ export function FormOrganisasi({ org, orgs, pembina, onSelesai }: {
       {f.ditahan && <label className="field">Alasan penahanan * <span className="hint">Ditampilkan ke pengaju saat mencoba mengajukan.</span><input value={f.ditahan_alasan ?? ""} onChange={(e) => setF({ ...f, ditahan_alasan: e.target.value })} required /></label>}
       <Pesan p={pesan} />
       <div className="row" style={{ gap: 10 }}>
-        <button className="btn" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
+        <button className="btn" aria-busy={busy} disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
         <button type="button" className="btn ghost" onClick={onSelesai}>Batal</button>
       </div>
     </form>

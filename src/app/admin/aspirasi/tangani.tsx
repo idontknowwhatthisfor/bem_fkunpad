@@ -25,7 +25,7 @@ export function Tangani({ id, status, tindakLanjut }: { id: string; status: stri
       </div>
       <label className="field">Tindak lanjut <span className="hint">Tampil di halaman status yang dilihat pengirim.</span><textarea rows={3} value={t} onChange={(e) => setT(e.target.value)} /></label>
       <div className="row" style={{ gap: 12 }}>
-        <button type="button" className="btn" disabled={busy} onClick={simpan}>{busy ? "Menyimpan…" : "Simpan"}</button>
+        <button type="button" className="btn" aria-busy={busy} disabled={busy} onClick={simpan}>{busy ? "Menyimpan…" : "Simpan"}</button>
         {pesan && <span className="small" role="status" style={{ color: pesan.ok ? "var(--green)" : "var(--red)" }}>{pesan.text}</span>}
       </div>
     </div>

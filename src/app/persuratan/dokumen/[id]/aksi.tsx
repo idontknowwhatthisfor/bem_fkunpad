@@ -27,7 +27,7 @@ function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; t
         {label}
         <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
-      {file && <button type="button" className="btn ghost" disabled={busy} onClick={unggah} style={{ alignSelf: "flex-start" }}>{busy ? "Mengunggah…" : `Unggah ${file.name}`}</button>}
+      {file && <button type="button" className="btn ghost" aria-busy={busy} disabled={busy} onClick={unggah} style={{ alignSelf: "flex-start" }}>{busy ? "Mengunggah…" : `Unggah ${file.name}`}</button>}
       {error && <p className="alert error" role="alert">{error}</p>}
     </div>
   );
@@ -78,9 +78,9 @@ export function AksiLangkah(props: {
       </label>
       {error && <p className="alert error" role="alert">{error}</p>}
       <div className="row" style={{ gap: 10 }}>
-        <button type="button" className="btn" disabled={busy || fileKurang || (props.butuhNomor && !nomor.trim())} onClick={() => jalankan("setujui")}>Setujui</button>
-        <button type="button" className="btn ghost" disabled={busy || !catatan.trim()} onClick={() => jalankan("kembalikan")}>Kembalikan untuk revisi</button>
-        <button type="button" className="btn danger" disabled={busy || !catatan.trim()} onClick={() => jalankan("tolak")}>Tolak</button>
+        <button type="button" className="btn" aria-busy={busy} disabled={busy || fileKurang || (props.butuhNomor && !nomor.trim())} onClick={() => jalankan("setujui")}>Setujui</button>
+        <button type="button" className="btn ghost" aria-busy={busy} disabled={busy || !catatan.trim()} onClick={() => jalankan("kembalikan")}>Kembalikan untuk revisi</button>
+        <button type="button" className="btn danger" aria-busy={busy} disabled={busy || !catatan.trim()} onClick={() => jalankan("tolak")}>Tolak</button>
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ export function TandaiEksternal({ dokumenId, langkahId, bolehBukti }: { dokumenI
       {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label="Bukti (opsional)" onDone={() => router.refresh()} />}
       <label className="field">Catatan <span className="hint">Opsional, misalnya kepada siapa diserahkan.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
       {error && <p className="alert error" role="alert">{error}</p>}
-      <button type="button" className="btn" disabled={busy} onClick={tandai} style={{ alignSelf: "flex-start" }}>Tandai sudah dilakukan</button>
+      <button type="button" className="btn" aria-busy={busy} disabled={busy} onClick={tandai} style={{ alignSelf: "flex-start" }}>Tandai sudah dilakukan</button>
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function Batalkan({ dokumenId }: { dokumenId: string }) {
       <p className="small muted">Nomor yang sudah keluar tetap tercatat dan tidak dipakai lagi.</p>
       {error && <p className="alert error" role="alert">{error}</p>}
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="btn danger" disabled={busy || !alasan.trim()} onClick={batal}>Batalkan dokumen</button>
+        <button type="button" className="btn danger" aria-busy={busy} disabled={busy || !alasan.trim()} onClick={batal}>Batalkan dokumen</button>
         <button type="button" className="btn ghost" onClick={() => setBuka(false)}>Tidak jadi</button>
       </div>
     </div>

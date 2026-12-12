@@ -92,7 +92,7 @@ export function TemplateImport({ templates }: { templates: TemplateRow[] }) {
               {gagal ? `${selesai - gagal} terunggah, ${gagal} gagal. Tekan Impor lagi untuk mencoba yang gagal.` : `${selesai} template terunggah.`}
             </p>
           )}
-          <button className="btn" disabled={jalan || kirimkan.length === 0 || (selesai === kirimkan.length && gagal === 0)} onClick={impor}>
+          <button className="btn" aria-busy={jalan} disabled={jalan || kirimkan.length === 0 || (selesai === kirimkan.length && gagal === 0)} onClick={impor}>
             {jalan ? "Mengimpor…" : `Impor ${kirimkan.length - (selesai - gagal)} file`}
           </button>
         </>

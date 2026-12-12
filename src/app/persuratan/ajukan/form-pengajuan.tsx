@@ -309,8 +309,8 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
 
           <div className="row" style={{ gap: 12, justifyContent: "flex-end", paddingTop: 16, borderTop: "1px solid var(--line)" }}>
             {busy && <span className="small muted" role="status" style={{ marginRight: "auto" }}>{busy}</span>}
-            <button type="button" className="btn ghost" disabled={!!busy} onClick={() => simpan(false)}>Simpan draf</button>
-            <button type="submit" className="btn" disabled={!!busy || peringatan.some((p) => p.level === "error")}>{revisi ? "Kirim ulang ke SAK" : "Kirim ke SAK"}</button>
+            <button type="button" className="btn ghost" aria-busy={!!busy} disabled={!!busy} onClick={() => simpan(false)}>Simpan draf</button>
+            <button type="submit" className="btn" aria-busy={!!busy} disabled={!!busy || peringatan.some((p) => p.level === "error")}>{revisi ? "Kirim ulang ke SAK" : "Kirim ke SAK"}</button>
           </div>
         </form>
 

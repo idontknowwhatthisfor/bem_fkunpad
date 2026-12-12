@@ -72,7 +72,7 @@ export function TemplateUpload({ templates }: { templates: TemplateRow[] }) {
         }} />
       </label>
       {pesan && <p role="status" className={`alert ${pesan.ok ? "ok" : "error"}`}>{pesan.text}</p>}
-      <button className="btn" disabled={busy}>{busy ? "Mengunggah…" : "Unggah"}</button>
+      <button className="btn" aria-busy={busy} disabled={busy}>{busy ? "Mengunggah…" : "Unggah"}</button>
     </form>
   );
 }

@@ -58,7 +58,7 @@ export function FormAspirasi() {
         Situs <input name="situs" tabIndex={-1} autoComplete="off" />
       </label>
       {state && !state.ok && <p className="alert error" role="alert">{state.error}</p>}
-      <button className="btn" disabled={pending} style={{ alignSelf: "flex-start" }}>{pending ? "Mengirim…" : "Kirim aspirasi"}</button>
+      <button className="btn" aria-busy={pending} disabled={pending} style={{ alignSelf: "flex-start" }}>{pending ? "Mengirim…" : "Kirim aspirasi"}</button>
     </form>
   );
 }

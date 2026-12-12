@@ -128,7 +128,7 @@ export function KelolaDaftar({ tabel, skema, rows, ringkas }: { tabel: string; s
             </div>
           ))}
           <div className="row" style={{ gap: 10 }}>
-            <button className="btn" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
+            <button className="btn" aria-busy={busy} disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
             {!tunggal && <button type="button" className="btn ghost" onClick={() => setEditId(null)}>Batal</button>}
           </div>
         </form>
