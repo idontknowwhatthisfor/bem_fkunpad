@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { UNGGAH_LABEL, tanggal } from "@/lib/label";
 import type { JenisDokumen, JenisSurat } from "@/lib/persuratan";
+import { HapusFile } from "@/components/hapus-file";
 import { unggahDokumen } from "@/lib/upload-client";
 import { ajukanDokumen, buatKegiatan, simpanDokumen } from "../actions";
 
 export type Kegiatan = { id: string; organisasi_id: string; nama: string; mulai: string; selesai: string; tempat: string | null; didanai_siat: boolean; eksternal: boolean };
 export type TorOpsi = { id: string; judul: string; nomor: string | null; kegiatan_id: string | null; organisasi_id: string };
-export type FileAda = { id: string; versi: number; tahap: string; lampiran_jenis: string | null; nama_asli: string; created_at: string };
+export type FileAda = { id: string; versi: number; tahap: string; lampiran_jenis: string | null; nama_asli: string; created_at: string; bisaHapus: boolean };
 export type Awal = {
   id: string; jenis_kode: string; jenis_surat_kode: string | null; kegiatan_id: string | null; induk_id: string | null; organisasi_id: string;
   judul: string; tujuan: string | null; tanggal_pakai: string | null; gedung: string | null; jumlah: number | null; catatan_pengaju: string | null; status: string;
@@ -280,7 +281,13 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
             <div className="stack" style={{ gap: 6 }}>
               <span className="field">File {LABEL_FILE[jenisKode]}{revisi ? " (revisi)" : ""}</span>
               {fileAda.length > 0 && (
-                <span className="small muted">Sudah diunggah: {fileAda.map((f) => `${f.nama_asli} (v${f.versi})`).join(", ")}{revisi ? ". Unggah file revisi sebelum mengirim ulang." : ""}</span>
+                <div className="small muted">
+                  Sudah diunggah:
+                  <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                    {fileAda.map((f) => <li key={f.id}>{f.nama_asli} (v{f.versi}){f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama_asli} />}</li>)}
+                  </ul>
+                  {revisi && "Unggah file revisi sebelum mengirim ulang."}
+                </div>
               )}
               <label className="dropzone">
                 <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#004d18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M17 8l-5-5-5 5M12 3v12" /></svg>
@@ -293,10 +300,15 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
           )}
 
           {(j?.lampiran_wajib ?? []).map((nama) => (
-            <label key={nama} className="field">
-              {nama}{lampiranAda(nama) && <span className="hint">Sudah diunggah. Pilih file lagi untuk mengganti.</span>}
-              <input type="file" accept={ACCEPT} onChange={(e) => setLampiran({ ...lampiran, [nama]: e.target.files?.[0] ?? null })} />
-            </label>
+            <div key={nama} className="stack" style={{ gap: 4 }}>
+              <label className="field">
+                {nama}{lampiranAda(nama) && <span className="hint">Sudah diunggah. Pilih file lagi untuk mengganti.</span>}
+                <input type="file" accept={ACCEPT} onChange={(e) => setLampiran({ ...lampiran, [nama]: e.target.files?.[0] ?? null })} />
+              </label>
+              {files.filter((f) => f.tahap === "lampiran" && f.lampiran_jenis === nama && f.bisaHapus).map((f) => (
+                <span key={f.id} className="small muted">{f.nama_asli}<HapusFile versiId={f.id} nama={f.nama_asli} /></span>
+              ))}
+            </div>
           ))}
 
           <label className="field">

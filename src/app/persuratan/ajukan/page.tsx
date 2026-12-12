@@ -53,8 +53,16 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
     if (!d || !orgIds.includes(d.organisasi_id)) redirect("/persuratan");
     if (!["draf", "dikembalikan"].includes(d.status)) redirect(`/persuratan/dokumen/${id}`);
     awal = d as Awal;
-    const { data: v } = await supabase.from("versi_file").select("id, versi, tahap, lampiran_jenis, nama_asli, created_at").eq("dokumen_id", id).order("versi");
-    files = (v ?? []) as FileAda[];
+    const [{ data: v }, { data: kembali }] = await Promise.all([
+      supabase.from("versi_file").select("id, versi, tahap, lampiran_jenis, nama_asli, created_at, diunggah_oleh").eq("dokumen_id", id).order("versi"),
+      supabase.from("langkah_persetujuan").select("selesai_at").eq("dokumen_id", id).eq("status", "dikembalikan").order("selesai_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    // Mirrors hapus_file: your own uploads that no reviewer has seen yet (since the last return).
+    const sejak = kembali?.selesai_at ? new Date(kembali.selesai_at).getTime() : -Infinity;
+    files = ((v ?? []) as (Omit<FileAda, "bisaHapus"> & { diunggah_oleh: string | null })[]).map(({ diunggah_oleh, ...f }) => ({
+      ...f,
+      bisaHapus: diunggah_oleh === me.id && (f.tahap === "draf" || f.tahap === "lampiran") && new Date(f.created_at).getTime() > sejak,
+    }));
   }
 
   const layanan = awal ? LAYANAN_DARI_KODE[awal.jenis_kode] : typeof sp.jenis === "string" && ["TOR", "SURAT", "SERT", "LPJ"].includes(sp.jenis) ? sp.jenis : "SURAT";

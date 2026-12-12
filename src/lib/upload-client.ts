@@ -32,6 +32,14 @@ export function unggahDokumen(dokumenId: string, tahap: string, file: File, lamp
   });
 }
 
+/** Delete an uploaded document file (allowed only before anyone has acted on it). */
+export async function hapusFile(versiId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await fetch(`/api/files/${versiId}`, { method: "DELETE" }).catch(() => null);
+  if (!r) return { ok: false, error: "Gagal menghapus file. Periksa koneksi lalu coba lagi." };
+  if (!r.ok) return { ok: false, error: (await r.json().catch(() => ({}))).error ?? "Gagal menghapus file." };
+  return { ok: true };
+}
+
 export function unggahTemplate(nama: string, file: File, opts: { jenisKode?: string | null; folder?: string | null; sha256?: string } = {}) {
   return unggahFile({
     file,

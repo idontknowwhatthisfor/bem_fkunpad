@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { HapusFile } from "@/components/hapus-file";
 import { unggahDokumen } from "@/lib/upload-client";
 import { aksiLangkah, batalkanDokumen, tandaiEksternal } from "../../actions";
 
@@ -39,7 +40,7 @@ export function AksiLangkah(props: {
   tahapUnggah: string | null;
   tahapLabel: string | null;
   butuhNomor: boolean;
-  fileSudah: string[];
+  fileSudah: { id: string; nama: string; bisaHapus: boolean }[];
 }) {
   const router = useRouter();
   const [catatan, setCatatan] = useState("");
@@ -64,7 +65,12 @@ export function AksiLangkah(props: {
       {props.tahapUnggah && (
         <>
           {props.fileSudah.length > 0
-            ? <p className="small">Sudah diunggah: {props.fileSudah.join(", ")}.</p>
+            ? <div className="small">
+                Sudah diunggah:
+                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                  {props.fileSudah.map((f) => <li key={f.id}>{f.nama}{f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama} />}</li>)}
+                </ul>
+              </div>
             : <p className="small muted">Unggah {props.tahapLabel} sebelum menyetujui.</p>}
           <UnggahTahap dokumenId={props.dokumenId} tahap={props.tahapUnggah} label={`Unggah ${props.tahapLabel}`} onDone={() => router.refresh()} />
         </>

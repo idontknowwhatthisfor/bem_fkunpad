@@ -77,7 +77,8 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const bisaAksi = !!aktif && !aktif.eksternal && aktif.peran !== "pengaju" && me.roles.has(aktif.peran) && (aktif.peran !== "pembina" || d.organisasi?.pembina_id === me.id);
   const bisaTandai = !!aktif && aktif.eksternal && (aktif.peran === "pengaju" ? isPengaju : me.roles.has(aktif.peran));
   const fileTahap = aktif?.tahap_unggah && aktif.aktif_sejak
-    ? versi.filter((x) => x.tahap === aktif.tahap_unggah && x.created_at >= aktif.aktif_sejak!).map((x) => x.nama_asli)
+    ? versi.filter((x) => x.tahap === aktif.tahap_unggah && x.created_at >= aktif.aktif_sejak!)
+        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id }))
     : [];
   const utama = versi.filter((x) => x.tahap !== "lampiran");
   const lampiran = versi.filter((x) => x.tahap === "lampiran");
@@ -204,7 +205,7 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
           <section aria-labelledby="log-h" className="stack" style={{ gap: 12, background: "var(--mint)", borderRadius: 16, padding: 24 }}>
             <h2 id="log-h" style={{ fontSize: 18 }}>Log aktivitas</h2>
             {riwayat.slice(0, 20).map((g, i) => {
-              const extra = g.aksi === "isi_nomor" ? ` ${g.detail.nomor}` : g.aksi === "setujui" || g.aksi === "kembalikan" || g.aksi === "tolak" ? `: ${g.detail.langkah}` : g.aksi === "unggah_file" ? `: ${TAHAP_LABEL[String(g.detail.tahap)] ?? ""}` : "";
+              const extra = g.aksi === "isi_nomor" ? ` ${g.detail.nomor}` : g.aksi === "setujui" || g.aksi === "kembalikan" || g.aksi === "tolak" ? `: ${g.detail.langkah}` : g.aksi === "unggah_file" || g.aksi === "hapus_file" ? `: ${TAHAP_LABEL[String(g.detail.tahap)] ?? ""}` : "";
               return (
                 <div key={i} className="stack" style={{ gap: 2, fontSize: 14 }}>
                   <span>{AKSI_LABEL[g.aksi] ?? g.aksi}{extra}{g.pelaku ? ` · ${g.pelaku}` : ""}</span>

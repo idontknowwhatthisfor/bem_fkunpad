@@ -340,3 +340,52 @@ describe("antrean dan riwayat", () => {
     expect(r!.selesai_at).not.toBeNull();
   });
 });
+
+describe("hapus file", () => {
+  type F = { id: string; versi: number };
+  const up = async (who: string, id: string, tahap: string, lampiran: string | null = null) => (await unggah(who, id, tahap, lampiran)) as F;
+  const hapus = (who: string, versi: string) => act<F>(db, who, `select * from hapus_file($1)`, [versi]);
+  const ada = async (versi: string) => (await db.query(`select 1 from versi_file where id = $1`, [versi])).rows.length > 0;
+
+  it("the submitter deletes draft files and attachments only before review", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "PERMOHONAN", judul: "Hapus draf" }))!;
+    const salah = await up(U.pengaju, d.id, "draf");
+    const lamp = await up(U.pengaju, d.id, "lampiran", "RAB");
+    await expect(hapus(U.pengajuB, salah.id)).rejects.toThrow(/tidak ditemukan/);
+    await hapus(U.pengaju, salah.id);
+    await hapus(U.pengaju, lamp.id);
+    expect(await ada(salah.id)).toBe(false);
+    expect(await ada(lamp.id)).toBe(false);
+    const log = await db.query<{ detail: { nama: string } }>(`select detail from log_aktivitas where objek_id = $1 and aksi = 'hapus_file'`, [d.id]);
+    expect(log.rows).toHaveLength(2);
+
+    const benar = await up(U.pengaju, d.id, "draf");
+    await ajukan(U.pengaju, d.id);
+    await expect(hapus(U.pengaju, benar.id)).rejects.toThrow(/tidak bisa dihapus/); // under review
+
+    await up(U.sak, d.id, "dinomori");
+    await aksi(U.sak, (await aktif(d.id))!.id, "setujui", null, "020/SRT/2027");
+    await aksi(U.sekjen, (await aktif(d.id))!.id, "kembalikan", "Perbaiki");
+    await expect(hapus(U.pengaju, benar.id)).rejects.toThrow(/sudah diperiksa/); // what the reviewer saw stays
+    const revisi = await up(U.pengaju, d.id, "draf");
+    await hapus(U.pengaju, revisi.id);
+    expect(await ada(revisi.id)).toBe(false);
+    expect(await ada(benar.id)).toBe(true);
+  });
+
+  it("a signer deletes their own upload only while their step is active", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "UNDANGAN", judul: "Hapus ttd" }))!;
+    await up(U.pengaju, d.id, "draf");
+    await ajukan(U.pengaju, d.id);
+    const salah = await up(U.sak, d.id, "dinomori");
+    await expect(hapus(U.sekjen, salah.id)).rejects.toThrow(/Hanya pengunggah/);
+    await hapus(U.sak, salah.id);
+    const l = (await aktif(d.id))!;
+    await expect(aksi(U.sak, l.id, "setujui", null, "021/SRT/2027")).rejects.toThrow(/Unggah file tahap dinomori/);
+
+    const benar = await up(U.sak, d.id, "dinomori");
+    await aksi(U.sak, l.id, "setujui", null, "021/SRT/2027");
+    await expect(hapus(U.sak, benar.id)).rejects.toThrow(/tidak bisa dihapus/); // step closed
+    expect(await ada(benar.id)).toBe(true);
+  });
+});

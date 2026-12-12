@@ -54,6 +54,7 @@ export const AKSI_LABEL: Record<string, string> = {
   buat: "Draf dibuat",
   ubah: "Draf diubah",
   unggah_file: "File diunggah",
+  hapus_file: "File dihapus",
   ajukan: "Diajukan",
   isi_nomor: "Nomor diberikan",
   setujui: "Langkah disetujui",
