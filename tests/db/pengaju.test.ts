@@ -74,7 +74,7 @@ beforeAll(async () => {
   await db.query(`insert into auth.users (id, email) values ($1, 'orang@gmail.com')`, [U.luar]);
 
   ukmf = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis) values ('UKMF Contoh', 'UKMF', 'ukmf') returning id`))!.id;
-  bem = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis) values ('BEM Kema FK Unpad', 'BEM', 'kema') returning id`))!.id;
+  bem = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, adalah_bem) values ('BEM Kema FK Unpad', 'BEM', 'kema', true) returning id`))!.id;
   prestasi = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, induk_id) values ('Departemen Prestasi', 'PRESTASI', 'seksi', $1) returning id`, [bem]))!.id;
   for (const [k, peran, org] of [
     ["mhs", "mahasiswa", null], ["mhsB", "mahasiswa", null], ["org", "pengaju", ukmf], ["prestasi", "pengaju", prestasi],
@@ -228,7 +228,14 @@ describe("surat internal BEM: pendanaan lomba ke Departemen Prestasi (DSC)", () 
     // A committee under another organisation is a 'seksi' too, but not a BEM department.
     const komite = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, induk_id) values ('Komite UKMF', 'KOMITE', 'seksi', $1) returning id`, [ukmf]))!.id;
     await expect(simpan(U.mhsB, { tujuan_organisasi_id: komite }, id)).rejects.toThrow(/BEM atau salah satu departemennya/);
+    // Another faculty-wide body is 'kema' as well, but only the organisation marked as BEM counts.
+    const dpm = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis) values ('Dewan Perwakilan Mahasiswa', 'DPM', 'kema') returning id`))!.id;
+    await expect(simpan(U.mhsB, { tujuan_organisasi_id: dpm }, id)).rejects.toThrow(/BEM atau salah satu departemennya/);
     expect((await simpan(U.mhsB, { tujuan_organisasi_id: bem }, id))!.tujuan_organisasi_id).toBe(bem);
+  });
+
+  it("only one organisation can be marked as BEM", async () => {
+    await expect(db.query(`insert into organisasi (nama, singkatan, jenis, adalah_bem) values ('BEM Kedua', 'BEM2', 'kema', true)`)).rejects.toThrow(/organisasi_satu_bem/);
   });
 
   it("ends with the department confirming receipt", async () => {

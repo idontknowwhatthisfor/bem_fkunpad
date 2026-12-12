@@ -92,7 +92,7 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const koreksiData = bisaKoreksi
     ? await Promise.all([
         supabase.from("jenis_surat").select("kode, jenis_dokumen_kode, nama").eq("aktif", true).in("jenis_dokumen_kode", ["SURAT-SBK", "SURAT-NONSBK"]).order("nama"),
-        supabase.from("organisasi").select("id, nama, jenis, induk_id").in("jenis", ["kema", "seksi"]).order("nama"),
+        supabase.from("organisasi").select("id, nama, jenis, induk_id, adalah_bem").or("adalah_bem.eq.true,jenis.eq.seksi").order("nama"),
       ]).then(([s, o]) => ({ jenisSurat: s.data ?? [], tujuanOrgs: departemenBem(o.data ?? []) }))
     : null;
   const bisaTandai = !!aktif && aktif.eksternal && (aktif.peran === "pengaju" ? isPengaju : me.roles.has(aktif.peran));

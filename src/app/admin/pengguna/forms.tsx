@@ -159,7 +159,7 @@ export function FormOrganisasi({ org, orgs, pembina, onSelesai }: {
   org: OrgRow | null; orgs: Org[]; pembina: { id: string; nama: string }[]; onSelesai: () => void;
 }) {
   const router = useRouter();
-  const [f, setF] = useState<OrgInput>(org ?? { nama: "", singkatan: "", jenis: "ukmf", induk_id: "", pembina_id: "", ditahan: false, ditahan_alasan: "" });
+  const [f, setF] = useState<OrgInput>(org ?? { nama: "", singkatan: "", jenis: "ukmf", induk_id: "", pembina_id: "", ditahan: false, ditahan_alasan: "", adalah_bem: false });
   const [busy, setBusy] = useState(false);
   const [pesan, setPesan] = useState<{ ok: boolean; text: string } | null>(null);
   async function simpan(e: React.FormEvent) {
@@ -196,6 +196,7 @@ export function FormOrganisasi({ org, orgs, pembina, onSelesai }: {
           {pembina.length === 0 && <span className="hint">Beri seseorang peran Pembina dulu di halaman Pengguna.</span>}
         </label>
       </div>
+      <label className="check"><input type="checkbox" checked={f.adalah_bem} onChange={(e) => setF({ ...f, adalah_bem: e.target.checked })} />Ini BEM: menerima surat internal, bersama seksi atau divisi di bawahnya</label>
       <label className="check"><input type="checkbox" checked={f.ditahan} onChange={(e) => setF({ ...f, ditahan: e.target.checked })} />Tahan pengajuan baru (misalnya LPJ terlambat)</label>
       {f.ditahan && <label className="field">Alasan penahanan * <span className="hint">Ditampilkan ke pengaju saat mencoba mengajukan.</span><input value={f.ditahan_alasan ?? ""} onChange={(e) => setF({ ...f, ditahan_alasan: e.target.value })} required /></label>}
       <Pesan p={pesan} />
@@ -229,7 +230,7 @@ export function DaftarOrganisasi({ rows, orgs, pembina }: {
               <tr key={o.id}>
                 <th scope="row">
                   <div className="stack" style={{ gap: 2 }}>
-                    <strong>{o.singkatan}{o.ditahan && <span className="badge red" style={{ marginLeft: 8 }}>Ditahan</span>}</strong>
+                    <strong>{o.singkatan}{o.adalah_bem && <span className="badge green" style={{ marginLeft: 8 }}>BEM</span>}{o.ditahan && <span className="badge red" style={{ marginLeft: 8 }}>Ditahan</span>}</strong>
                     <span className="muted">{o.nama}{o.induk_singkatan ? ` · bagian dari ${o.induk_singkatan}` : ""}</span>
                     {o.ditahan && <span className="small" style={{ color: "var(--red)" }}>{o.ditahan_alasan}</span>}
                   </div>

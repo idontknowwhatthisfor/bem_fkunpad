@@ -26,7 +26,7 @@ Hanya email yang sudah ditambahkan di **Kelola situs → Pengguna & peran** yang
 
 Satu akun boleh punya beberapa peran, misalnya SAK yang juga Admin.
 
-**Departemen BEM** didaftarkan sebagai organisasi berjenis *Seksi / divisi* dengan induk BEM, dan diberi akun pengaju. Akun itu menerima surat internal yang ditujukan ke departemennya. Organisasi tanpa pembina (seperti departemen BEM) melewati langkah TTD Pembina.
+**BEM** didaftarkan sekali dan dicentang **Ini BEM** di halaman Organisasi; hanya satu organisasi yang boleh bertanda ini. **Departemen BEM** didaftarkan sebagai organisasi berjenis *Seksi / divisi* dengan induk BEM, dan diberi akun pengaju. Akun itu menerima surat internal yang ditujukan ke departemennya. Organisasi tanpa pembina (seperti departemen BEM) melewati langkah TTD Pembina.
 
 ## Menambah pengguna baru
 

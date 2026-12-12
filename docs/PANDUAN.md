@@ -188,6 +188,7 @@ Dokumen tetap milik organisasi, jadi pemegang baru langsung melihat semua dokume
 Di **Organisasi**, klik **+ Tambah organisasi** atau **Ubah** untuk mengatur:
 
 - Nama lengkap (tidak disingkat), singkatan, jenis (Kema, UKMF, BEM-HIMA, Seksi/divisi) dan induk untuk seksi atau divisi.
+- **Ini BEM**: centang untuk BEM saja. Hanya organisasi bertanda ini dan seksi atau divisi di bawahnya yang bisa menerima surat internal.
 - **Pembina**: pilih dari pengguna yang punya peran Pembina. Pembina hanya melihat dan menandatangani dokumen organisasi binaannya.
 - **Tahan pengajuan baru**: centang dan tulis alasannya, misalnya LPJ terlambat. Organisasi itu tidak bisa mengajukan dokumen baru dan melihat alasannya. Hapus centang untuk membuka kembali.
 

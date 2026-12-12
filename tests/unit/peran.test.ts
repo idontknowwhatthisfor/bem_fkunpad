@@ -31,13 +31,13 @@ describe("peran", () => {
 });
 
 describe("departemenBem", () => {
-  it("keeps BEM and its own departments, not committees of other organisations", () => {
+  it("keeps the organisation marked as BEM and its seksi, nothing else", () => {
     const orgs = [
-      { id: "bem", jenis: "kema", induk_id: null },
-      { id: "prestasi", jenis: "seksi", induk_id: "bem" },
-      { id: "cimsa", jenis: "ukmf", induk_id: null },
-      { id: "scorp", jenis: "seksi", induk_id: "cimsa" },
-      { id: "yatim", jenis: "seksi", induk_id: null },
+      { id: "bem", jenis: "kema", induk_id: null, adalah_bem: true },
+      { id: "dpm", jenis: "kema", induk_id: null, adalah_bem: false },
+      { id: "prestasi", jenis: "seksi", induk_id: "bem", adalah_bem: false },
+      { id: "komisi", jenis: "seksi", induk_id: "dpm", adalah_bem: false },
+      { id: "scorp", jenis: "seksi", induk_id: "cimsa", adalah_bem: false },
     ];
     expect(departemenBem(orgs).map((o) => o.id)).toEqual(["bem", "prestasi"]);
   });

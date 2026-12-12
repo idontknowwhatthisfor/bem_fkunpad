@@ -20,7 +20,7 @@ export default function OrganisasiPage() {
   );
 }
 
-type Org = { id: string; nama: string; singkatan: string; jenis: string; induk_id: string | null; pembina_id: string | null; ditahan: boolean; ditahan_alasan: string | null };
+type Org = { id: string; nama: string; singkatan: string; jenis: string; induk_id: string | null; pembina_id: string | null; ditahan: boolean; ditahan_alasan: string | null; adalah_bem: boolean };
 
 async function Isi() {
   await io();
@@ -30,7 +30,7 @@ async function Isi() {
   if (!me.roles.has("admin")) return <p className="alert warn">Halaman ini untuk admin.</p>;
 
   const [{ data: orgs }, { data: peran }] = await Promise.all([
-    supabase.from("organisasi").select("id, nama, singkatan, jenis, induk_id, pembina_id, ditahan, ditahan_alasan").order("singkatan"),
+    supabase.from("organisasi").select("id, nama, singkatan, jenis, induk_id, pembina_id, ditahan, ditahan_alasan, adalah_bem").order("singkatan"),
     supabase.from("pengguna_peran").select("peran, organisasi_id, aktif_dari, aktif_sampai, pengguna:pengguna_id(id, nama, email, aktif)").in("peran", ["pengaju", "pembina"]),
   ]);
   const hariIni = hariIniWib();
@@ -43,7 +43,7 @@ async function Isi() {
 
   const rows = list.map((o) => ({
     id: o.id, nama: o.nama, singkatan: o.singkatan, jenis: o.jenis, induk_id: o.induk_id ?? "", pembina_id: o.pembina_id ?? "",
-    ditahan: o.ditahan, ditahan_alasan: o.ditahan_alasan ?? "",
+    ditahan: o.ditahan, ditahan_alasan: o.ditahan_alasan ?? "", adalah_bem: o.adalah_bem,
     pembina_nama: o.pembina_id ? nama.get(o.pembina_id) ?? "(bukan pembina aktif)" : null,
     induk_singkatan: o.induk_id ? singkatan.get(o.induk_id) ?? null : null,
     akun: aktif.filter((p) => p.peran === "pengaju" && p.organisasi_id === o.id).map((p) => p.pengguna!.email),

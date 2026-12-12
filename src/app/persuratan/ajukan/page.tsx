@@ -43,7 +43,7 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
     orgIds.length ? supabase.from("kegiatan").select("id, organisasi_id, nama, mulai, selesai, tempat, didanai_siat, eksternal").in("organisasi_id", orgIds).order("mulai", { ascending: false }) : tanpaOrg,
     orgIds.length ? supabase.from("dokumen").select("id, judul, nomor, kegiatan_id, organisasi_id").in("organisasi_id", orgIds).eq("jenis_kode", "TOR").not("status", "in", "(draf,dibatalkan,ditolak)").order("created_at", { ascending: false }) : tanpaOrg,
     // Internal letters go to BEM itself or one of its departments.
-    supabase.from("organisasi").select("id, nama, singkatan, jenis, induk_id").in("jenis", ["kema", "seksi"]).order("nama"),
+    supabase.from("organisasi").select("id, nama, singkatan, jenis, induk_id, adalah_bem").or("adalah_bem.eq.true,jenis.eq.seksi").order("nama"),
   ]);
 
   let awal: Awal | null = null;
