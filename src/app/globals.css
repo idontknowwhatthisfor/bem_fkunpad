@@ -111,9 +111,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--green); margin: 0; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.radio-card { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); cursor: pointer; }
+/* Cards in one row share its height (form-grid aligns other fields to the top). */
+.radio-card { display: flex; gap: 12px; align-items: flex-start; align-self: stretch; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); cursor: pointer; }
 .radio-card:has(input:checked) { border: 2px solid var(--green); background: var(--mint); padding: 15px; }
-.radio-card input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green); }
+.radio-card input { flex: 0 0 20px; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green); }   /* no shrinking when the text wraps */
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; border: 2px dashed var(--muted); border-radius: var(--radius); background: var(--paper); text-align: center; cursor: pointer; }
 .dropzone:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
 .dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
