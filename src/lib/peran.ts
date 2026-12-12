@@ -40,4 +40,10 @@ export function caraMengakhiri(r: { aktif_dari: string }, hariIni: string): { ha
   return r.aktif_dari >= hariIni ? { hapus: true } : { hapus: false, aktif_sampai: kemarin(hariIni) };
 }
 
+/** Recipients of internal letters: BEM ('kema') and departments ('seksi') whose parent is BEM. Mirrors _cek_tujuan_org. */
+export function departemenBem<T extends { id: string; jenis: string; induk_id: string | null }>(orgs: T[]): T[] {
+  const bem = new Set(orgs.filter((o) => o.jenis === "kema").map((o) => o.id));
+  return orgs.filter((o) => o.jenis === "kema" || (o.jenis === "seksi" && !!o.induk_id && bem.has(o.induk_id)));
+}
+
 export const emailValid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);

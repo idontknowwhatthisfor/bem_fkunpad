@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktifPada, caraMengakhiri, emailValid, hariIniWib, kemarin } from "@/lib/peran";
+import { aktifPada, caraMengakhiri, departemenBem, emailValid, hariIniWib, kemarin } from "@/lib/peran";
 
 describe("peran", () => {
   it("ends an older role yesterday, deletes one that starts today or later", () => {
@@ -27,5 +27,18 @@ describe("peran", () => {
   it("checks email shape", () => {
     expect(emailValid("a@mail.unpad.ac.id")).toBe(true);
     expect(emailValid("bukan email")).toBe(false);
+  });
+});
+
+describe("departemenBem", () => {
+  it("keeps BEM and its own departments, not committees of other organisations", () => {
+    const orgs = [
+      { id: "bem", jenis: "kema", induk_id: null },
+      { id: "prestasi", jenis: "seksi", induk_id: "bem" },
+      { id: "cimsa", jenis: "ukmf", induk_id: null },
+      { id: "scorp", jenis: "seksi", induk_id: "cimsa" },
+      { id: "yatim", jenis: "seksi", induk_id: null },
+    ];
+    expect(departemenBem(orgs).map((o) => o.id)).toEqual(["bem", "prestasi"]);
   });
 });

@@ -225,6 +225,10 @@ describe("surat internal BEM: pendanaan lomba ke Departemen Prestasi (DSC)", () 
 
   it("only BEM or its departments can be the internal recipient", async () => {
     await expect(simpan(U.mhsB, { tujuan_organisasi_id: ukmf }, id)).rejects.toThrow(/BEM atau salah satu departemennya/);
+    // A committee under another organisation is a 'seksi' too, but not a BEM department.
+    const komite = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, induk_id) values ('Komite UKMF', 'KOMITE', 'seksi', $1) returning id`, [ukmf]))!.id;
+    await expect(simpan(U.mhsB, { tujuan_organisasi_id: komite }, id)).rejects.toThrow(/BEM atau salah satu departemennya/);
+    expect((await simpan(U.mhsB, { tujuan_organisasi_id: bem }, id))!.tujuan_organisasi_id).toBe(bem);
   });
 
   it("ends with the department confirming receipt", async () => {

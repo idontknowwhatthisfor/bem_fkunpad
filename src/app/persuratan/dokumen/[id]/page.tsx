@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { bisaDibuka } from "@/lib/editor";
 import { AKSI_LABEL, PENGAJU_LABEL, PERAN_LABEL, TAHAP_LABEL, TUJUAN_LABEL, UNGGAH_LABEL, tanggal, waktu, type StatusDokumen } from "@/lib/label";
+import { departemenBem } from "@/lib/peran";
 import { getMe } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
 import { AksiLangkah, Batalkan, KoreksiKlasifikasi, TandaiEksternal } from "./aksi";
@@ -91,8 +92,8 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
   const koreksiData = bisaKoreksi
     ? await Promise.all([
         supabase.from("jenis_surat").select("kode, jenis_dokumen_kode, nama").eq("aktif", true).in("jenis_dokumen_kode", ["SURAT-SBK", "SURAT-NONSBK"]).order("nama"),
-        supabase.from("organisasi").select("id, nama").in("jenis", ["kema", "seksi"]).order("nama"),
-      ]).then(([s, o]) => ({ jenisSurat: s.data ?? [], tujuanOrgs: o.data ?? [] }))
+        supabase.from("organisasi").select("id, nama, jenis, induk_id").in("jenis", ["kema", "seksi"]).order("nama"),
+      ]).then(([s, o]) => ({ jenisSurat: s.data ?? [], tujuanOrgs: departemenBem(o.data ?? []) }))
     : null;
   const bisaTandai = !!aktif && aktif.eksternal && (aktif.peran === "pengaju" ? isPengaju : me.roles.has(aktif.peran));
   const fileTahap = aktif?.tahap_unggah && aktif.aktif_sejak

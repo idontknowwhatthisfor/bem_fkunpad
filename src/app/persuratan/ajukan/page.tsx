@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { departemenBem } from "@/lib/peran";
 import { bisaMengajukan, getMe, type JenisDokumen, type JenisSurat } from "@/lib/persuratan";
 import { createClient } from "@/lib/supabase/server";
 import { FormPengajuan, type Awal, type FileAda, type JenisPengaju, type Kegiatan, type TorOpsi } from "./form-pengajuan";
@@ -42,7 +43,7 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
     orgIds.length ? supabase.from("kegiatan").select("id, organisasi_id, nama, mulai, selesai, tempat, didanai_siat, eksternal").in("organisasi_id", orgIds).order("mulai", { ascending: false }) : tanpaOrg,
     orgIds.length ? supabase.from("dokumen").select("id, judul, nomor, kegiatan_id, organisasi_id").in("organisasi_id", orgIds).eq("jenis_kode", "TOR").not("status", "in", "(draf,dibatalkan,ditolak)").order("created_at", { ascending: false }) : tanpaOrg,
     // Internal letters go to BEM itself or one of its departments.
-    supabase.from("organisasi").select("id, nama, singkatan").in("jenis", ["kema", "seksi"]).order("nama"),
+    supabase.from("organisasi").select("id, nama, singkatan, jenis, induk_id").in("jenis", ["kema", "seksi"]).order("nama"),
   ]);
 
   let awal: Awal | null = null;
@@ -83,7 +84,7 @@ async function Isi({ searchParams }: { searchParams: PageProps<"/persuratan/ajuk
       tor={(tor ?? []) as TorOpsi[]}
       layananAwal={layanan}
       pilihanPengaju={pilihanPengaju}
-      tujuanOrgs={tujuanOrgs ?? []}
+      tujuanOrgs={departemenBem(tujuanOrgs ?? [])}
       saya={{ nama: me.nama, npm: me.npm }}
       awal={awal}
       files={files}
