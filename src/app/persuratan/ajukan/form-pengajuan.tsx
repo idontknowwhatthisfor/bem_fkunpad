@@ -231,7 +231,9 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
     <div className="stack" style={{ gap: 28 }}>
       <div role="tablist" aria-label="Jenis layanan" className="chip-tabs" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 16 }}>
         {LAYANAN.map((l) => (
-          <button key={l.key} type="button" role="tab" className="chip" aria-selected={layanan === l.key} disabled={(terkunci || !isOrg) && layanan !== l.key} onClick={() => setLayanan(l.key)}>
+          <button key={l.key} type="button" role="tab" className="chip" aria-selected={layanan === l.key} disabled={(terkunci || !isOrg) && layanan !== l.key}
+            title={layanan === l.key ? undefined : terkunci ? "Layanan tidak bisa diganti setelah draf tersimpan." : !isOrg ? "Kelompok tutor dan perorangan hanya bisa mengajukan surat." : undefined}
+            onClick={() => setLayanan(l.key)}>
             {l.label}
           </button>
         ))}
@@ -249,12 +251,13 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
               <div className="form-grid" style={{ gap: 12 }}>
                 {pilihanPengaju.map((p) => (
                   <label key={p} className="radio-card">
-                    <input type="radio" name="jenis_pengaju" checked={jenisPengaju === p} disabled={terkunci && jenisPengaju !== p}
+                    <input type="radio" name="jenis_pengaju" checked={jenisPengaju === p} disabled={(terkunci && jenisPengaju !== p) || (p !== "organisasi" && layanan !== "SURAT")}
                       onChange={() => { setJenisPengaju(p); if (p !== "organisasi") setLayanan("SURAT"); }} />
                     <span className="stack" style={{ gap: 2 }}><strong>{PENGAJU_LABEL[p]}</strong><span className="small muted">{PENGAJU_DESC[p]}</span></span>
                   </label>
                 ))}
               </div>
+              {layanan !== "SURAT" && <span className="small muted">Kelompok tutor dan perorangan hanya bisa mengajukan surat. Pilih layanan Surat untuk memakainya.</span>}
             </fieldset>
           )}
 

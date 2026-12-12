@@ -61,15 +61,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer;
   border: 1px solid transparent; background: var(--green); color: var(--white);
 }
-.btn:hover { background: var(--green-dark); color: var(--white); }
+/* Every button fills in on hover, like "Sampaikan Aspirasi"; disabled ones stay as they are. */
+.btn:hover:not(:disabled) { background: var(--green-dark); color: var(--white); }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn.gold { background: var(--gold); color: var(--ink); }
-.btn.gold:hover { background: #b8891f; color: var(--ink); }
+.btn.gold:hover:not(:disabled) { background: #b8891f; color: var(--ink); }
 .btn.ghost { background: var(--white); color: var(--ink); border-color: var(--muted); }
-.btn.ghost:hover { background: var(--grey-bg); }
+.btn.ghost:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
 .btn.danger { background: var(--white); color: var(--red); border-color: var(--red); }
-.btn.danger:hover { background: var(--red-bg); }
+.btn.danger:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); }
 .link-btn { font-weight: 700; padding: 10px 0; background: none; border: none; color: var(--green); cursor: pointer; text-decoration: underline; }
 
 .chip-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -78,6 +79,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: 1px solid var(--muted); background: var(--white); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer;
 }
 .chip[aria-current="true"], .chip[aria-selected="true"] { background: var(--green); border-color: var(--green); color: var(--white); }
+.chip:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
+/* Options that can't be chosen with the current settings: greyed, dashed, no pointer. */
+.chip:disabled { background: var(--grey-bg); border-style: dashed; color: var(--muted); opacity: 0.6; cursor: not-allowed; }
 
 .badge { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: var(--radius-s); white-space: nowrap; }
 .badge.mint { background: var(--mint); color: var(--green); }
@@ -114,6 +118,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Cards in one row share its height (form-grid aligns other fields to the top). */
 .radio-card { display: flex; gap: 12px; align-items: flex-start; align-self: stretch; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); cursor: pointer; }
 .radio-card:has(input:checked) { border: 2px solid var(--green); background: var(--mint); padding: 15px; }
+.radio-card:has(input:disabled) { background: var(--grey-bg); border-style: dashed; opacity: 0.55; cursor: not-allowed; }
+.radio-card input:disabled { cursor: not-allowed; }
 .radio-card input { flex: 0 0 20px; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green); }   /* no shrinking when the text wraps */
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; border: 2px dashed var(--muted); border-radius: var(--radius); background: var(--paper); text-align: center; cursor: pointer; }
 .dropzone:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
@@ -137,7 +143,7 @@ input[type="file"]::file-selector-button {
   min-height: 40px; margin-right: 12px; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--muted);
   background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover { background: var(--grey-bg); }
+input[type="file"]::file-selector-button:hover { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
 
 /* Header: the aspirasi button repeats in the page body, so it drops first on narrow screens. */
 .header-cta { white-space: nowrap; }
