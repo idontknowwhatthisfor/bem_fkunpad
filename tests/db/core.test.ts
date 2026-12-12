@@ -174,6 +174,21 @@ describe("unggah file", () => {
     });
   });
 
+  it("numbers attachments separately from main files", async () => {
+    await db.transaction(async (tx) => {
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [U.pengajuA]);
+      await tx.exec(`set local role authenticated`);
+      const key = (n: string) => `dok/${periode}/${orgA}/${drafA}/${n}.pdf`;
+      const up = async (tahap: string, n: string, jenis: string | null = null) =>
+        (await one<{ versi: number }>(tx, `select (daftarkan_file($1, $2::tahap_file, $3, 'x.pdf', 'application/pdf', 10, $4)).versi`, [drafA, tahap, key(n), jenis]))!.versi;
+      expect(await up("draf", "m1")).toBe(1);
+      expect(await up("lampiran", "l1", "RAB")).toBe(1);
+      expect(await up("lampiran", "l2", "Proposal")).toBe(2);
+      expect(await up("draf", "m2")).toBe(2);
+      await tx.rollback();
+    });
+  });
+
   it("rejects a key outside the document's folder", async () => {
     await expect(daftar(U.pengajuA, drafA, orgB)).rejects.toThrow(/r2_key/);
   });
