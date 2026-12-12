@@ -80,6 +80,10 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
     ? versi.filter((x) => x.tahap === aktif.tahap_unggah && x.created_at >= aktif.aktif_sejak!)
         .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id }))
     : [];
+  const buktiTahap = aktif?.eksternal && aktif.aktif_sejak
+    ? versi.filter((x) => x.tahap === "bukti_eksternal" && x.created_at >= aktif.aktif_sejak!)
+        .map((x) => ({ id: x.id, nama: x.nama_asli, bisaHapus: x.diunggah_oleh === me.id }))
+    : [];
   const utama = versi.filter((x) => x.tahap !== "lampiran");
   const lampiran = versi.filter((x) => x.tahap === "lampiran");
   const peringatan = (riwayat.find((x) => x.aksi === "ajukan")?.detail?.peringatan ?? []) as string[];
@@ -165,7 +169,7 @@ async function Detail({ params }: { params: PageProps<"/persuratan/dokumen/[id]"
                     {x.id === aktif?.id && bisaAksi && (
                       <AksiLangkah dokumenId={d.id} langkahId={x.id} tahapUnggah={x.tahap_unggah} tahapLabel={x.tahap_unggah ? UNGGAH_LABEL[x.tahap_unggah] : null} butuhNomor={x.butuh_nomor && !d.nomor} fileSudah={fileTahap} />
                     )}
-                    {x.id === aktif?.id && bisaTandai && <TandaiEksternal dokumenId={d.id} langkahId={x.id} bolehBukti={x.peran === "pengaju"} />}
+                    {x.id === aktif?.id && bisaTandai && <TandaiEksternal dokumenId={d.id} langkahId={x.id} bolehBukti={x.peran === "pengaju"} buktiSudah={buktiTahap} />}
                   </div>
                 </li>
               );

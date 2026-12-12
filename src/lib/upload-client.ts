@@ -13,8 +13,21 @@ export async function unggahFile(opts: {
   const preBody = await pre.json().catch(() => ({}));
   if (!pre.ok) return { ok: false, error: preBody.error ?? "Gagal menyiapkan unggahan." };
 
-  const put = await fetch(preBody.url, { method: "PUT", headers: preBody.headers, body: opts.file }).catch(() => null);
-  if (!put?.ok) return { ok: false, error: "Unggahan ke penyimpanan gagal. Periksa koneksi lalu coba lagi." };
+  // Read the file up front: a file changed, moved or still syncing (e.g. iCloud) after it was
+  // picked can't be read, and the browser would otherwise report that as a failed request.
+  const data = await opts.file.arrayBuffer().catch(() => null);
+  if (!data) return { ok: false, error: "File tidak bisa dibaca. Mungkin file berubah atau dipindah setelah dipilih; tutup file itu, lalu pilih ulang." };
+  if (data.byteLength !== opts.file.size) return { ok: false, error: "File berubah setelah dipilih. Pilih ulang file tersebut." };
+
+  const put = await fetch(preBody.url, { method: "PUT", headers: preBody.headers, body: data }).catch((e: unknown) => {
+    console.error("R2 PUT gagal", e);
+    return null;
+  });
+  if (!put) return { ok: false, error: "Unggahan ke penyimpanan gagal. Periksa koneksi lalu coba lagi." };
+  if (!put.ok) {
+    console.error("R2 PUT ditolak", put.status, await put.text().catch(() => ""));
+    return { ok: false, error: `Penyimpanan menolak unggahan (kode ${put.status}). Coba lagi; jika berulang, hubungi admin.` };
+  }
 
   const reg = await opts.register(preBody.key);
   if (!reg.ok) return { ok: false, error: (await reg.json().catch(() => ({}))).error ?? "Gagal mencatat file." };

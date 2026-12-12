@@ -389,3 +389,25 @@ describe("hapus file", () => {
     expect(await ada(benar.id)).toBe(true);
   });
 });
+
+describe("hapus bukti langkah eksternal", () => {
+  it("the submitter deletes proof on their active external step, not after marking it done", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SURAT-NONSBK", jenis_surat_kode: "SARPRAS", kegiatan_id: kegiatan, judul: "Bukti", tanggal_pakai: hari(20, 3), gedung: "A" }))!;
+    await unggah(U.pengaju, d.id, "draf");
+    await ajukan(U.pengaju, d.id);
+    await unggah(U.sak, d.id, "dinomori");
+    await aksi(U.sak, (await aktif(d.id))!.id, "setujui", null, "030/SRT/2027");
+    await unggah(U.sekjen, d.id, "ttd_bem");
+    await aksi(U.sekjen, (await aktif(d.id))!.id, "setujui");
+    await unggah(U.pembina, d.id, "ttd_pembina");
+    await aksi(U.pembina, (await aktif(d.id))!.id, "setujui");
+    const l = (await aktif(d.id))!;
+    expect(l.peran).toBe("pengaju");
+
+    const salah = (await unggah(U.pengaju, d.id, "bukti_eksternal")) as { id: string };
+    await act(db, U.pengaju, `select * from hapus_file($1)`, [salah.id]);
+    const benar = (await unggah(U.pengaju, d.id, "bukti_eksternal")) as { id: string };
+    await act(db, U.pengaju, `select tandai_eksternal($1)`, [l.id]);
+    await expect(act(db, U.pengaju, `select * from hapus_file($1)`, [benar.id])).rejects.toThrow(/tidak bisa dihapus/);
+  });
+});

@@ -10,6 +10,7 @@ const ACCEPT = ".docx,.pdf,.png,.jpg,.jpeg";
 
 function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; tahap: string; label: string; onDone: () => void }) {
   const [file, setFile] = useState<File | null>(null);
+  const [pilihan, setPilihan] = useState(0); // remounts the input so the same file can be picked again
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function unggah() {
@@ -20,16 +21,30 @@ function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; t
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setFile(null);
+    setPilihan((n) => n + 1);
     onDone();
   }
   return (
     <div className="stack" style={{ gap: 8 }}>
       <label className="field">
         {label}
-        <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <input key={pilihan} type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       {file && <button type="button" className="btn ghost" aria-busy={busy} disabled={busy} onClick={unggah} style={{ alignSelf: "flex-start" }}>{busy ? "Mengunggah…" : `Unggah ${file.name}`}</button>}
       {error && <p className="alert error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+type FileSudah = { id: string; nama: string; bisaHapus: boolean };
+
+function DaftarFile({ files }: { files: FileSudah[] }) {
+  return (
+    <div className="small">
+      Sudah diunggah:
+      <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+        {files.map((f) => <li key={f.id}>{f.nama}{f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama} />}</li>)}
+      </ul>
     </div>
   );
 }
@@ -40,7 +55,7 @@ export function AksiLangkah(props: {
   tahapUnggah: string | null;
   tahapLabel: string | null;
   butuhNomor: boolean;
-  fileSudah: { id: string; nama: string; bisaHapus: boolean }[];
+  fileSudah: FileSudah[];
 }) {
   const router = useRouter();
   const [catatan, setCatatan] = useState("");
@@ -65,12 +80,7 @@ export function AksiLangkah(props: {
       {props.tahapUnggah && (
         <>
           {props.fileSudah.length > 0
-            ? <div className="small">
-                Sudah diunggah:
-                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-                  {props.fileSudah.map((f) => <li key={f.id}>{f.nama}{f.bisaHapus && <HapusFile versiId={f.id} nama={f.nama} />}</li>)}
-                </ul>
-              </div>
+            ? <DaftarFile files={props.fileSudah} />
             : <p className="small muted">Unggah {props.tahapLabel} sebelum menyetujui.</p>}
           <UnggahTahap dokumenId={props.dokumenId} tahap={props.tahapUnggah} label={`Unggah ${props.tahapLabel}`} onDone={() => router.refresh()} />
         </>
@@ -92,7 +102,7 @@ export function AksiLangkah(props: {
   );
 }
 
-export function TandaiEksternal({ dokumenId, langkahId, bolehBukti }: { dokumenId: string; langkahId: string; bolehBukti: boolean }) {
+export function TandaiEksternal({ dokumenId, langkahId, bolehBukti, buktiSudah }: { dokumenId: string; langkahId: string; bolehBukti: boolean; buktiSudah: FileSudah[] }) {
   const router = useRouter();
   const [catatan, setCatatan] = useState("");
   const [busy, setBusy] = useState(false);
@@ -107,6 +117,7 @@ export function TandaiEksternal({ dokumenId, langkahId, bolehBukti }: { dokumenI
   }
   return (
     <div className="card stack" style={{ gap: 12, marginTop: 8, background: "var(--paper)" }}>
+      {buktiSudah.length > 0 && <DaftarFile files={buktiSudah} />}
       {bolehBukti && <UnggahTahap dokumenId={dokumenId} tahap="bukti_eksternal" label="Bukti (opsional)" onDone={() => router.refresh()} />}
       <label className="field">Catatan <span className="hint">Opsional, misalnya kepada siapa diserahkan.</span><input value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
       {error && <p className="alert error" role="alert">{error}</p>}
