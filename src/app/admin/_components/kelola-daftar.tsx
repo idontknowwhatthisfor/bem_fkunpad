@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Field, Skema } from "@/lib/konten-skema";
 import { unggahFile } from "@/lib/upload-client";
 import { hapusBaris, simpanBaris } from "../actions";
+import { PilihFile } from "@/components/pilih-file";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -53,7 +54,7 @@ function Gambar({ value, onChange }: { value: string; onChange: (v: string) => v
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {value && <img src={`/media/${value}`} alt="" style={{ width: 160, height: 110, objectFit: "cover", borderRadius: 8, background: "var(--mint)" }} />}
       <div className="row" style={{ gap: 10 }}>
-        <input type="file" accept=".jpg,.jpeg,.png" onChange={(e) => pilih(e.target.files?.[0])} disabled={busy} />
+        <PilihFile teks="Pilih gambar" accept=".jpg,.jpeg,.png" onChange={(e) => pilih(e.target.files?.[0])} disabled={busy} />
         {value && <button type="button" className="link-btn" onClick={() => onChange("")}>Hapus gambar</button>}
       </div>
       {busy && <span className="small muted">Mengunggah…</span>}

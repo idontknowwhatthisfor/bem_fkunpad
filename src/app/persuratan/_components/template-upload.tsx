@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { daftarFolder, type TemplateRow } from "@/lib/template-folder";
 import { sha256Hex, unggahTemplate } from "@/lib/upload-client";
+import { PilihFile } from "@/components/pilih-file";
 
 const BARU = "__baru__";
 
@@ -65,7 +66,7 @@ export function TemplateUpload({ templates }: { templates: TemplateRow[] }) {
       </label>
       <label className="field">
         File
-        <input type="file" accept=".docx,.pdf" onChange={(e) => {
+        <PilihFile accept=".docx,.pdf" onChange={(e) => {
           const x = e.target.files?.[0] ?? null;
           setFile(x);
           if (x && !nama) setNama(x.name.replace(/\.[^.]+$/, ""));

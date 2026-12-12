@@ -1,15 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HapusFile } from "@/components/hapus-file";
 import { tahapUtama } from "@/lib/editor";
 import { unggahDokumen } from "@/lib/upload-client";
 import { aksiLangkah, batalkanDokumen, tandaiEksternal } from "../../actions";
+import { PilihFile } from "@/components/pilih-file";
 
 const ACCEPT = ".docx,.pdf,.png,.jpg,.jpeg";
 
-function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; tahap: string; label: string; onDone: () => void }) {
+/** Upload for a step. `samping`: another way to provide the file, shown beside the picker; `catatan`: a line under them. */
+function UnggahTahap({ dokumenId, tahap, label, onDone, samping, catatan }: {
+  dokumenId: string; tahap: string; label: string; onDone: () => void; samping?: ReactNode; catatan?: ReactNode;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [pilihan, setPilihan] = useState(0); // remounts the input so the same file can be picked again
   const [busy, setBusy] = useState(false);
@@ -27,10 +31,14 @@ function UnggahTahap({ dokumenId, tahap, label, onDone }: { dokumenId: string; t
   }
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <label className="field">
-        {label}
-        <input key={pilihan} type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      </label>
+      <div className="stack" style={{ gap: 6 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
+        <div className="row" style={{ gap: 10 }}>
+          <PilihFile key={pilihan} accept={ACCEPT} aria-label={label} tampilkanNama={false} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {samping}
+        </div>
+        {catatan}
+      </div>
       {file && <button type="button" className="btn ghost" aria-busy={busy} disabled={busy} onClick={unggah} style={{ alignSelf: "flex-start" }}>{busy ? "Mengunggah…" : `Unggah ${file.name}`}</button>}
       {error && <p className="alert error" role="alert">{error}</p>}
     </div>
@@ -82,6 +90,7 @@ export function AksiLangkah(props: {
   }
 
   const fileKurang = !!props.tahapUnggah && props.fileSudah.length === 0;
+  const bisaEdit = !!props.terbaru && !!props.tahapUnggah && tahapUtama(props.tahapUnggah);
   return (
     <div className="card stack" style={{ gap: 14, marginTop: 8, background: "var(--paper)" }}>
       <span className="eyebrow green">Tindakanmu</span>
@@ -90,16 +99,19 @@ export function AksiLangkah(props: {
           {props.fileSudah.length > 0
             ? <DaftarFile dokumenId={props.dokumenId} files={props.fileSudah} />
             : <p className="small muted">Unggah {props.tahapLabel} sebelum menyetujui.</p>}
-          <UnggahTahap dokumenId={props.dokumenId} tahap={props.tahapUnggah} label={`Unggah ${props.tahapLabel}`} onDone={() => router.refresh()} />
-          {props.terbaru && tahapUtama(props.tahapUnggah) && (
-            <p className="small" style={{ margin: 0 }}>
-              atau{" "}
-              <a href={`/persuratan/dokumen/${props.dokumenId}/buka/${props.terbaru.id}`} style={{ fontWeight: 700 }}>
-                buka versi terbaru (v{props.terbaru.versi}) dan edit di browser
+          <UnggahTahap
+            dokumenId={props.dokumenId}
+            tahap={props.tahapUnggah}
+            label={`Unggah ${props.tahapLabel}`}
+            onDone={() => router.refresh()}
+            samping={bisaEdit && (
+              <a href={`/persuratan/dokumen/${props.dokumenId}/buka/${props.terbaru!.id}`} className="btn ghost">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                Edit versi terbaru (v{props.terbaru!.versi}) di browser
               </a>
-              . Hasilnya tersimpan sebagai {props.tahapLabel}.
-            </p>
-          )}
+            )}
+            catatan={bisaEdit && <span className="small muted">Hasil edit tersimpan sebagai {props.tahapLabel}.</span>}
+          />
         </>
       )}
       {props.butuhNomor && (

@@ -7,6 +7,7 @@ import type { JenisDokumen, JenisSurat } from "@/lib/persuratan";
 import { HapusFile } from "@/components/hapus-file";
 import { unggahDokumen } from "@/lib/upload-client";
 import { ajukanDokumen, buatKegiatan, simpanDokumen } from "../actions";
+import { PilihFile } from "@/components/pilih-file";
 
 export type Kegiatan = { id: string; organisasi_id: string; nama: string; mulai: string; selesai: string; tempat: string | null; didanai_siat: boolean; eksternal: boolean };
 export type TorOpsi = { id: string; judul: string; nomor: string | null; kegiatan_id: string | null; organisasi_id: string };
@@ -303,7 +304,7 @@ export function FormPengajuan({ orgs, jenis, jenisSurat, kegiatan, tor, layananA
             <div key={nama} className="stack" style={{ gap: 4 }}>
               <label className="field">
                 {nama}{lampiranAda(nama) && <span className="hint">Sudah diunggah. Pilih file lagi untuk mengganti.</span>}
-                <input type="file" accept={ACCEPT} onChange={(e) => setLampiran({ ...lampiran, [nama]: e.target.files?.[0] ?? null })} />
+                <PilihFile accept={ACCEPT} onChange={(e) => setLampiran({ ...lampiran, [nama]: e.target.files?.[0] ?? null })} />
               </label>
               {files.filter((f) => f.tahap === "lampiran" && f.lampiran_jenis === nama && f.bisaHapus).map((f) => (
                 <span key={f.id} className="small muted">{f.nama_asli}<HapusFile versiId={f.id} nama={f.nama_asli} /></span>

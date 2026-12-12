@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { rencanaImpor, type BarisImpor, type TemplateRow } from "@/lib/template-folder";
 import { sha256Hex, unggahTemplate } from "@/lib/upload-client";
+import { PilihFile } from "@/components/pilih-file";
 
 const LABEL: Record<BarisImpor["status"], string> = { baru: "Baru", versi_baru: "Versi baru", sama: "Sama", lewati: "Dilewati" };
 const BADGE: Record<BarisImpor["status"], string> = { baru: "green", versi_baru: "gold", sama: "grey", lewati: "grey" };
@@ -59,7 +60,7 @@ export function TemplateImport({ templates }: { templates: TemplateRow[] }) {
       </p>
       <label className="field">
         Folder hasil ekstrak
-        <input type="file" multiple disabled={jalan} onChange={(e) => pilih(e.target.files)} {...{ webkitdirectory: "", directory: "" }} />
+        <PilihFile teks="Pilih folder" multiple disabled={jalan} onChange={(e) => pilih(e.target.files)} {...{ webkitdirectory: "", directory: "" }} />
       </label>
       {menyiapkan && <p role="status" className="small muted">Memeriksa {files.length} file…</p>}
       {plan && (

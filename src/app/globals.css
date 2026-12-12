@@ -128,6 +128,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .split > .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pilih-file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 400; }
+.pilih-file .btn { align-self: flex-start; }
+.pilih-file-nama { font-size: 14px; color: var(--muted); word-break: break-word; min-width: 0; }
+/* Any raw file input left over still gets a site-style button. */
+input[type="file"]::file-selector-button {
+  min-height: 40px; margin-right: 12px; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--muted);
+  background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: var(--grey-bg); }
 
 /* Header: the aspirasi button repeats in the page body, so it drops first on narrow screens. */
 .header-cta { white-space: nowrap; }
