@@ -121,7 +121,7 @@ async function Antrean({ supabase, sembunyikanKosong }: { supabase: Client; semb
 const LAYANAN = [
   { jenis: "TOR", name: "TOR baru", tag: "H-30", tone: "gold", desc: "Nama kegiatan, tanggal dan tempat, file TOR, Formulir Kesediaan Membuat LPJ dan Formulir Tanda Terima TOR." },
   { jenis: "SURAT", name: "Surat", tag: "SBK / NON-SBK", tone: "mint", desc: "Pilih jenis surat, tujuan dan kegiatan terkait. Surat peminjaman sarpras paling lambat H-7." },
-  { jenis: "SERT", name: "Nomor sertifikat", tag: "TANPA TOR BISA", tone: "mint", desc: "Kegiatan terkait dan jumlah sertifikat. Nomor keluar begitu SAK menyetujui." },
+  { jenis: "SERT", name: "Nomor sertifikat", tag: "TANPA TOR BISA", tone: "mint", desc: "Kegiatan terkait, jumlah sertifikat dan file sertifikat. Nomor keluar begitu SAK menyetujui." },
   { jenis: "LPJ", name: "Pengumpulan LPJ", tag: "H+10", tone: "gold", desc: "Pilih TOR terkait, unggah file LPJ dan Form Tanda Terima LPJ." },
 ];
 

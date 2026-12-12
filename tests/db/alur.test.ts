@@ -225,12 +225,14 @@ describe("dikembalikan, ditolak, dibatalkan", () => {
 
   it("a cancelled document keeps its number, which cannot be reused", async () => {
     const d = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Sertifikat A", jumlah: 20 }))!;
+    await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     await aksi(U.sak, (await aktif(d.id))!.id, "setujui", null, "SERT/001");
     // Certificates stop at the number.
     expect((await dok(d.id))!.status).toBe("selesai");
 
     const e = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Sertifikat B", jumlah: 3 }))!;
+    await unggah(U.pengaju, e.id, "draf");
     await ajukan(U.pengaju, e.id);
     await expect(act(db, U.pengaju, `select batalkan_dokumen($1, ' ')`, [e.id])).rejects.toThrow(/alasan/);
     await act(db, U.pengaju, `select batalkan_dokumen($1, 'Kegiatan diundur')`, [e.id]);
@@ -238,6 +240,7 @@ describe("dikembalikan, ditolak, dibatalkan", () => {
     expect((await langkah(e.id)).map((x) => x.status)).toEqual(["dilewati"]);
 
     const f = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Sertifikat C", jumlah: 3 }))!;
+    await unggah(U.pengaju, f.id, "draf");
     await ajukan(U.pengaju, f.id);
     await expect(aksi(U.sak, (await aktif(f.id))!.id, "setujui", null, "sert/001")).rejects.toThrow(/sudah dipakai/);
   });
@@ -245,6 +248,13 @@ describe("dikembalikan, ditolak, dibatalkan", () => {
   it("a certificate needs an activity and a count", async () => {
     const d = (await simpan(U.pengaju, { jenis_kode: "SERT", judul: "Tanpa kegiatan" }))!;
     await expect(ajukan(U.pengaju, d.id)).rejects.toThrow(/jumlah sertifikat/);
+  });
+
+  it("a certificate number needs the certificate file", async () => {
+    const d = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Tanpa file", jumlah: 2 }))!;
+    await expect(ajukan(U.pengaju, d.id)).rejects.toThrow(/Unggah file dokumen/);
+    await unggah(U.pengaju, d.id, "draf");
+    expect((await ajukan(U.pengaju, d.id)).status).toBe("diajukan");
   });
 
   it("another organisation cannot edit or submit someone else's draft", async () => {
@@ -334,6 +344,7 @@ describe("antrean dan riwayat", () => {
 
   it("records when a document finished", async () => {
     const d = (await simpan(U.pengaju, { jenis_kode: "SERT", kegiatan_id: kegiatan, judul: "Selesai kapan", jumlah: 1 }))!;
+    await unggah(U.pengaju, d.id, "draf");
     await ajukan(U.pengaju, d.id);
     await aksi(U.sak, (await aktif(d.id))!.id, "setujui", null, "SERT/099");
     const r = await one<{ selesai_at: string | null }>(db, `select selesai_at from dokumen where id = $1`, [d.id]);

@@ -69,7 +69,6 @@ insert into public.jenis_dokumen (kode, nama, kelompok, butuh_tor, tenggat, rant
    '{"Form Tanda Terima LPJ"}')
 on conflict (kode) do nothing;
 
-update public.jenis_dokumen set butuh_file = false where kode = 'SERT';
 
 -- Known letter types; SAK completes the 4 SBK + 13 Non-SBK list in the admin screen.
 insert into public.jenis_surat (kode, jenis_dokumen_kode, nama, tenggat, sarpras) values

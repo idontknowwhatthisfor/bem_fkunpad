@@ -56,7 +56,7 @@ Akun organisasi mengajukan TOR, surat, nomor sertifikat dan LPJ, lalu memantau p
 2. Pilih kegiatan terkait. Jika belum ada, pilih **+ Kegiatan baru** lalu isi nama, tanggal, tempat, dan centang **Didanai lewat SIAT** atau **TOR diserahkan ke pihak eksternal** bila berlaku.
 3. Isi bagian khusus layanan:
    - **Surat**: kelompok (SBK atau Non-SBK), jenis surat, tanggal dipakai, tujuan surat, dan gedung untuk peminjaman sarana.
-   - **Nomor sertifikat**: jumlah sertifikat. Tidak perlu file.
+   - **Nomor sertifikat**: jumlah sertifikat, dan unggah file sertifikatnya.
    - **Pengumpulan LPJ**: pilih TOR terkait.
 4. Unggah file dokumen dan lampiran wajib (.docx, .pdf, .png atau .jpg, maksimal 25 MB). TOR wajib dilampiri Formulir Kesediaan Membuat LPJ dan Formulir Tanda Terima TOR.
 5. Klik **Simpan draf** untuk melanjutkan nanti, atau **Kirim ke SAK** untuk mengajukan.
@@ -133,7 +133,7 @@ Buka **Kelola template (SAK)** di bawah daftar template.
 - **Unggah satu file**: pilih folder, isi nama template sama persis dengan nama file di Drive, lalu pilih file. Nama yang sudah ada menjadi versi baru; versi lama tetap tersimpan.
 - Komentar Word di dalam file ikut terunduh oleh pengguna. Hapus komentar yang bukan petunjuk pengisian sebelum mengunggah.
 
-Nomor sertifikat hanya butuh nomor, tanpa file; dokumen langsung selesai setelah SAK menyetujui. Jika dokumen dikembalikan setelah dinomori, nomornya tetap dan SAK tidak perlu mengetik ulang.
+Untuk nomor sertifikat, periksa file sertifikat yang diunggah pengaju, lalu ketik nomornya. Tidak perlu mengunggah file yang sudah dinomori; dokumen langsung selesai setelah SAK menyetujui. Jika dokumen dikembalikan setelah dinomori, nomornya tetap dan SAK tidak perlu mengetik ulang.
 
 **Template**: di bagian Template halaman Persuratan, SAK bisa mengunggah versi baru Format TOR, Format Surat, Format LPJ dan formulir lain. Versi lama tetap tersimpan; pengaju selalu melihat versi terbaru.
 
