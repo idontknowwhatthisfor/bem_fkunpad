@@ -74,7 +74,7 @@ beforeAll(async () => {
   await db.query(`insert into auth.users (id, email) values ($1, 'orang@gmail.com')`, [U.luar]);
 
   ukmf = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis) values ('UKMF Contoh', 'UKMF', 'ukmf') returning id`))!.id;
-  bem = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, adalah_bem) values ('BEM Kema FK Unpad', 'BEM', 'kema', true) returning id`))!.id;
+  bem = (await one<{ id: string }>(db, `select id from organisasi where adalah_bem`))!.id;   // created by migration
   prestasi = (await one<{ id: string }>(db, `insert into organisasi (nama, singkatan, jenis, induk_id) values ('Departemen Prestasi', 'PRESTASI', 'seksi', $1) returning id`, [bem]))!.id;
   for (const [k, peran, org] of [
     ["mhs", "mahasiswa", null], ["mhsB", "mahasiswa", null], ["org", "pengaju", ukmf], ["prestasi", "pengaju", prestasi],
@@ -234,8 +234,18 @@ describe("surat internal BEM: pendanaan lomba ke Departemen Prestasi (DSC)", () 
     expect((await simpan(U.mhsB, { tujuan_organisasi_id: bem }, id))!.tujuan_organisasi_id).toBe(bem);
   });
 
-  it("only one organisation can be marked as BEM", async () => {
-    await expect(db.query(`insert into organisasi (nama, singkatan, jenis, adalah_bem) values ('BEM Kedua', 'BEM2', 'kema', true)`)).rejects.toThrow(/organisasi_satu_bem/);
+  it("BEM exists from the start and cannot be duplicated, unmarked or deleted", async () => {
+    expect(await one(db, `select nama, singkatan, jenis from organisasi where adalah_bem`))
+      .toEqual({ nama: "Badan Eksekutif Mahasiswa Kema FK Unpad", singkatan: "BEM", jenis: "kema" });
+    await expect(db.query(`insert into organisasi (nama, singkatan, jenis, adalah_bem) values ('BEM Kedua', 'BEM2', 'kema', true)`)).rejects.toThrow(/BEM sudah ada/);
+    await expect(db.query(`update organisasi set adalah_bem = false where id = $1`, [bem])).rejects.toThrow(/tidak bisa diubah/);
+    await expect(db.query(`delete from organisasi where id = $1`, [bem])).rejects.toThrow(/tidak bisa dihapus/);
+    await db.query(`update organisasi set nama = 'BEM Kema FK Unpad (ubah)' where id = $1`, [bem]);   // renaming is fine
+    await db.query(`update organisasi set nama = 'Badan Eksekutif Mahasiswa Kema FK Unpad' where id = $1`, [bem]);
+  });
+
+  it("has no BEM-HIMA type any more", async () => {
+    await expect(db.query(`insert into organisasi (nama, singkatan, jenis) values ('HIMA X', 'HIMAX', 'bem_hima')`)).rejects.toThrow(/invalid input value for enum/);
   });
 
   it("ends with the department confirming receipt", async () => {

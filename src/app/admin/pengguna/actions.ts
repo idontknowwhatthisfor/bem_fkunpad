@@ -15,7 +15,6 @@ async function adminOnly(): Promise<{ supabase: Client } | { error: string }> {
 
 function pesanError(e: { code?: string; message: string }, fallback: string) {
   console.error("admin pengguna", e.code, e.message);
-  if (e.code === "23505" && e.message.includes("organisasi_satu_bem")) return "Organisasi lain sudah ditandai sebagai BEM. Hapus tandanya dulu.";
   if (e.code === "23505") return "Data itu sudah ada (email atau singkatan sudah dipakai).";
   if (e.code === "42501" || e.message.includes("row-level security")) return "Hanya admin yang bisa melakukan ini.";
   if (e.code === "23514") return "Isian tidak sesuai aturan.";
@@ -108,14 +107,14 @@ export async function akhiriPeran(peranId: string): Promise<Hasil> {
 
 export type OrgInput = {
   nama: string; singkatan: string; jenis: string; induk_id?: string; pembina_id?: string; ditahan: boolean; ditahan_alasan?: string;
-  adalah_bem: boolean;   // the one organisation that receives internal letters (with its seksi)
+  adalah_bem?: boolean;  // shown only: BEM is created by a migration and its mark never changes
 };
 
 export async function simpanOrganisasi(id: string | null, o: OrgInput): Promise<Hasil<{ id: string }>> {
   const a = await adminOnly();
   if ("error" in a) return { ok: false, error: a.error };
   if (!o.nama?.trim() || !o.singkatan?.trim()) return { ok: false, error: "Isi nama lengkap dan singkatan." };
-  if (!["kema", "ukmf", "bem_hima", "seksi"].includes(o.jenis)) return { ok: false, error: "Pilih jenis organisasi." };
+  if (!["kema", "ukmf", "seksi"].includes(o.jenis)) return { ok: false, error: "Pilih jenis organisasi." };
   if (o.ditahan && !o.ditahan_alasan?.trim()) return { ok: false, error: "Tulis alasan penahanan." };
   if (id && o.induk_id === id) return { ok: false, error: "Organisasi tidak bisa menjadi induk dirinya sendiri." };
 
@@ -123,7 +122,6 @@ export async function simpanOrganisasi(id: string | null, o: OrgInput): Promise<
     nama: o.nama.trim(), singkatan: o.singkatan.trim().toUpperCase(), jenis: o.jenis,
     induk_id: o.induk_id || null, pembina_id: o.pembina_id || null,
     ditahan: o.ditahan, ditahan_alasan: o.ditahan ? o.ditahan_alasan!.trim() : null,
-    adalah_bem: !!o.adalah_bem,
   };
   const { data, error } = id
     ? await a.supabase.from("organisasi").update(row).eq("id", id).select("id").single()

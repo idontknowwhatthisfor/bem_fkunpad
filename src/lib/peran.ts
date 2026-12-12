@@ -17,7 +17,7 @@ export const PERAN_INFO: Record<Peran, string> = {
   advokasi: "Menangani aspirasi",
 };
 
-export const JENIS_ORG = { kema: "Kema", ukmf: "UKMF", bem_hima: "BEM-HIMA", seksi: "Seksi / divisi" } as const;
+export const JENIS_ORG = { kema: "Kema", ukmf: "UKMF", seksi: "Seksi / divisi" } as const;
 
 /** WIB calendar date, YYYY-MM-DD. */
 export const hariIniWib = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);

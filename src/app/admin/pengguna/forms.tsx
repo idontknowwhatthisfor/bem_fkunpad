@@ -159,7 +159,7 @@ export function FormOrganisasi({ org, orgs, pembina, onSelesai }: {
   org: OrgRow | null; orgs: Org[]; pembina: { id: string; nama: string }[]; onSelesai: () => void;
 }) {
   const router = useRouter();
-  const [f, setF] = useState<OrgInput>(org ?? { nama: "", singkatan: "", jenis: "ukmf", induk_id: "", pembina_id: "", ditahan: false, ditahan_alasan: "", adalah_bem: false });
+  const [f, setF] = useState<OrgInput>(org ?? { nama: "", singkatan: "", jenis: "ukmf", induk_id: "", pembina_id: "", ditahan: false, ditahan_alasan: "" });
   const [busy, setBusy] = useState(false);
   const [pesan, setPesan] = useState<{ ok: boolean; text: string } | null>(null);
   async function simpan(e: React.FormEvent) {
@@ -196,7 +196,7 @@ export function FormOrganisasi({ org, orgs, pembina, onSelesai }: {
           {pembina.length === 0 && <span className="hint">Beri seseorang peran Pembina dulu di halaman Pengguna.</span>}
         </label>
       </div>
-      <label className="check"><input type="checkbox" checked={f.adalah_bem} onChange={(e) => setF({ ...f, adalah_bem: e.target.checked })} />Ini BEM: menerima surat internal, bersama seksi atau divisi di bawahnya</label>
+      {org?.adalah_bem && <p className="small muted">Ini BEM: menerima surat internal bersama seksi atau divisi di bawahnya. Nama dan singkatan boleh diubah; tanda BEM tetap.</p>}
       <label className="check"><input type="checkbox" checked={f.ditahan} onChange={(e) => setF({ ...f, ditahan: e.target.checked })} />Tahan pengajuan baru (misalnya LPJ terlambat)</label>
       {f.ditahan && <label className="field">Alasan penahanan * <span className="hint">Ditampilkan ke pengaju saat mencoba mengajukan.</span><input value={f.ditahan_alasan ?? ""} onChange={(e) => setF({ ...f, ditahan_alasan: e.target.value })} required /></label>}
       <Pesan p={pesan} />
