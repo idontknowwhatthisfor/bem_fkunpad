@@ -130,7 +130,7 @@ Setiap file yang diunggah menjadi versi baru di dokumen, sehingga riwayat tanda 
 
 ## Untuk admin
 
-Admin menentukan siapa yang bisa masuk, apa perannya, dan organisasi mana yang dibina siapa. Semuanya ada di **Kelola situs** (`/admin`).
+Admin menentukan siapa yang bisa masuk, apa perannya, dan organisasi mana yang dibina siapa. Semuanya ada di **Kelola situs** (`/admin`). Langkah lengkap untuk SAK, termasuk masa uji coba dan serah terima, ada di [PANDUAN-PENGGUNA-SAK.md](PANDUAN-PENGGUNA-SAK.md).
 
 ### Menambah pengguna
 
