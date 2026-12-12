@@ -28,7 +28,8 @@ body {
   line-height: 1.5;
 }
 a { color: var(--green); }
-a:hover { color: var(--green-dark); }
+/* Buttons and chips rendered as links keep their own text colour on hover. */
+a:not(.btn, .chip):hover { color: var(--green-dark); }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -61,16 +62,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer;
   border: 1px solid transparent; background: var(--green); color: var(--white);
 }
-/* Every button fills in on hover, like "Sampaikan Aspirasi"; disabled ones stay as they are. */
-.btn:hover:not(:disabled) { background: var(--green-dark); color: var(--white); }
+/* Hover only darkens a button's own colours a little; disabled ones stay as they are. */
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--green) 85%, black); }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn.gold { background: var(--gold); color: var(--ink); }
-.btn.gold:hover:not(:disabled) { background: #b8891f; color: var(--ink); }
+.btn.gold:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 90%, black); }
 .btn.ghost { background: var(--white); color: var(--ink); border-color: var(--muted); }
-.btn.ghost:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
+.btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--white) 92%, black); }
 .btn.danger { background: var(--white); color: var(--red); border-color: var(--red); }
-.btn.danger:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--white) 92%, black); }
 .link-btn { font-weight: 700; padding: 10px 0; background: none; border: none; color: var(--green); cursor: pointer; text-decoration: underline; }
 
 .chip-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -79,7 +80,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: 1px solid var(--muted); background: var(--white); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer;
 }
 .chip[aria-current="true"], .chip[aria-selected="true"] { background: var(--green); border-color: var(--green); color: var(--white); }
-.chip:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
+.chip:hover:not(:disabled) { background: color-mix(in srgb, var(--white) 92%, black); }
+.chip[aria-current="true"]:hover:not(:disabled), .chip[aria-selected="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--green) 85%, black); border-color: color-mix(in srgb, var(--green) 85%, black); }
 /* Options that can't be chosen with the current settings: greyed, dashed, no pointer. */
 .chip:disabled { background: var(--grey-bg); border-style: dashed; color: var(--muted); opacity: 0.6; cursor: not-allowed; }
 
@@ -143,7 +145,7 @@ input[type="file"]::file-selector-button {
   min-height: 40px; margin-right: 12px; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--muted);
   background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover { background: var(--green-dark); border-color: var(--green-dark); color: var(--white); }
+input[type="file"]::file-selector-button:hover { background: color-mix(in srgb, var(--white) 92%, black); }
 
 /* Header: the aspirasi button repeats in the page body, so it drops first on narrow screens. */
 .header-cta { white-space: nowrap; }
